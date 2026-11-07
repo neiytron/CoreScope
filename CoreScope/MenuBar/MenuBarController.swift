@@ -1,0 +1,180 @@
+import AppKit
+import SwiftUI
+import Observation
+
+/// Owns the NSStatusItems (one combined item or one per metric) and the summary popover.
+@MainActor
+final class MenuBarController: NSObject, NSMenuDelegate {
+    private let store: MonitorStore
+    private let settings: AppSettings
+    private let actions: AppActions
+    private let navigation: AppNavigation
+    private let renderer = MenuBarRenderer()
+    private var statusItems: [NSStatusItem] = []
+    private var itemConfigs: [[MenuBarItemConfig]] = []
+    private var visibilityObservations: [NSKeyValueObservation] = []
+    private var signature = ""
+    private var popover: NSPopover?
+
+    init(store: MonitorStore, settings: AppSettings, actions: AppActions, navigation: AppNavigation) {
+        self.store = store
+        self.settings = settings
+        self.actions = actions
+        self.navigation = navigation
+        super.init()
+        observeSettings()
+        rebuildIfNeeded(force: true)
+    }
+
+    private func observeSettings() {
+        withObservationTracking {
+            _ = settings.menuBarItems
+            _ = settings.menuBarMode
+            _ = settings.menuBarFontSize
+            _ = settings.menuBarSpacing
+            _ = settings.temperatureUnit
+        } onChange: { [weak self] in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.rebuildIfNeeded(force: false)
+                self.update()
+                self.observeSettings()
+            }
+        }
+    }
+
+    private func rebuildIfNeeded(force: Bool) {
+        let enabled = settings.menuBarItems.filter(\.isEnabled)
+        let newSignature = settings.menuBarMode.rawValue + "|" + enabled.map(\.id.uuidString).joined(separator: ",")
+        guard force || newSignature != signature else { return }
+        signature = newSignature
+        visibilityObservations.removeAll()
+        for item in statusItems { NSStatusBar.system.removeStatusItem(item) }
+        statusItems = []
+        itemConfigs = []
+
+        let groups: [[MenuBarItemConfig]]
+        if enabled.isEmpty {
+            groups = [[]] // fallback icon so the app stays reachable
+        } else if settings.menuBarMode == .combined {
+            groups = [enabled]
+        } else {
+            groups = enabled.map { [$0] }
+        }
+        for (index, group) in groups.enumerated() {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            item.autosaveName = settings.menuBarMode == .combined || group.isEmpty ? "CoreScopeCombined" : "CoreScopeItem\(group[0].id.uuidString)"
+            // People decide what stays in their menu bar (⌘-drag out); the fallback icon must remain.
+            item.behavior = group.isEmpty ? [] : .removalAllowed
+            item.isVisible = true
+            if let button = item.button {
+                button.target = self
+                button.action = #selector(statusItemClicked(_:))
+                button.sendAction(on: [.leftMouseUp, .rightMouseDown])
+                button.tag = index
+                button.imagePosition = .imageOnly
+                button.toolTip = "CoreScope"
+            }
+            if !group.isEmpty {
+                let ids = Set(group.map(\.id))
+                visibilityObservations.append(item.observe(\.isVisible, options: [.new]) { [weak self] _, change in
+                    guard change.newValue == false else { return }
+                    DispatchQueue.main.async { self?.disable(ids) }
+                })
+            }
+            statusItems.append(item)
+            itemConfigs.append(group)
+        }
+        update()
+    }
+
+    private func disable(_ ids: Set<UUID>) {
+        for i in settings.menuBarItems.indices where ids.contains(settings.menuBarItems[i].id) {
+            settings.menuBarItems[i].isEnabled = false
+        }
+    }
+
+    /// Re-renders every status item (called each sampling tick).
+    func update() {
+        renderer.fontSize = settings.menuBarFontSize.valuePoints
+        renderer.spacing = CGFloat(settings.menuBarSpacing)
+        for (index, item) in statusItems.enumerated() {
+            guard let button = item.button else { continue }
+            let configs = itemConfigs[index]
+            if configs.isEmpty {
+                let image = NSImage(systemSymbolName: "gauge.with.dots.needle.67percent", accessibilityDescription: "CoreScope")
+                image?.isTemplate = true
+                button.image = image
+                continue
+            }
+            let dark = button.effectiveAppearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight]) == .darkAqua
+                || button.effectiveAppearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight]) == .vibrantDark
+            let entries = configs.map { ($0, MenuBarDataSource.data(for: $0, store: store)) }
+            button.image = renderer.image(for: entries, dark: dark)
+            button.setAccessibilityLabel(entries.map { "\($0.0.metric.title) \($0.1.text)" }.joined(separator: ", "))
+        }
+    }
+
+    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true {
+            showContextMenu(for: sender)
+            return
+        }
+        switch settings.menuBarClickAction {
+        case .popover: togglePopover(from: sender)
+        case .mainWindow: actions.openMainWindow(nil)
+        }
+    }
+
+    private func showContextMenu(for button: NSStatusBarButton) {
+        guard statusItems.indices.contains(button.tag) else { return }
+        let item = statusItems[button.tag]
+        let menu = NSMenu()
+        menu.delegate = self
+        menu.addItem(withTitle: String(localized: "CoreScope 열기"), action: #selector(openMain), keyEquivalent: "").target = self
+        menu.addItem(withTitle: String(localized: "메뉴 막대 사용자화…"), action: #selector(openMenuBarSettings), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "CoreScope 종료"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        // Native presentation: assign the menu, let the button open it, then detach so left-click keeps the popover.
+        item.menu = menu
+        button.performClick(nil)
+    }
+
+    nonisolated func menuDidClose(_ menu: NSMenu) {
+        MainActor.assumeIsolated {
+            for item in statusItems where item.menu === menu { item.menu = nil }
+        }
+    }
+
+    @objc private func openMain() { actions.openMainWindow(nil) }
+    @objc private func openMenuBarSettings() { actions.openSettings(.menubar) }
+
+    func showPopoverFromFirstItem() {
+        if let button = statusItems.first?.button { togglePopover(from: button) }
+    }
+
+    func togglePopover(from button: NSStatusBarButton) {
+        if let popover, popover.isShown {
+            popover.performClose(nil)
+            return
+        }
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        let root = PopoverView()
+            .environment(store)
+            .environment(settings)
+            .environment(actions)
+            .environment(navigation)
+        let hosting = NSHostingController(rootView: root)
+        // Size the popover before showing it; letting SwiftUI resize it afterwards makes it grow upwards off-screen.
+        hosting.sizingOptions = []
+        popover.contentViewController = hosting
+        popover.contentSize = hosting.sizeThatFits(in: NSSize(width: 340, height: 4000))
+        self.popover = popover
+        actions.closePopoverHandler = { [weak popover] in popover?.performClose(nil) }
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+}

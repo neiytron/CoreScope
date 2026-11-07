@@ -1,0 +1,438 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		BFFFB3CBCCB0A160BEF5A769 /* CoreScopeHelper in Embed Privileged Helper */ = {isa = PBXBuildFile; fileRef = E2C3859A7F560D95FBC9E25D /* CoreScopeHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6FF39A6094EF78C54CE2D827 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B59CD80E508091039E67E1B1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 36342A213E6ACF1592D9AF00;
+			remoteInfo = CoreScopeHelper;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		57908841807516180FE9F332 /* Embed Privileged Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				BFFFB3CBCCB0A160BEF5A769 /* CoreScopeHelper in Embed Privileged Helper */,
+			);
+			name = "Embed Privileged Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		5EE6FECC59A4DCD19A9CCFFD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7551B1C55443FDD151D25FA4 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		9113FB7DBCD01E5443DFD128 /* CoreScope.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CoreScope.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E2C3859A7F560D95FBC9E25D /* CoreScopeHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = CoreScopeHelper; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		40B1F387DD7375FACB1FA413 /* CoreScope */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CoreScope;
+			sourceTree = "<group>";
+		};
+		542340C6DE3CD56701A518E6 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		8B92713B607B0D15E7209356 /* CoreScopeHelper */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CoreScopeHelper;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7344153F926976AD5833DA53 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E532050E93B4789BD7FCA6B3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		047345B6FB26565D94606116 = {
+			isa = PBXGroup;
+			children = (
+				7551B1C55443FDD151D25FA4 /* README.md */,
+				40B1F387DD7375FACB1FA413 /* CoreScope */,
+				8B92713B607B0D15E7209356 /* CoreScopeHelper */,
+				542340C6DE3CD56701A518E6 /* Shared */,
+				2CA175DA30E0DDE2E1DB321B /* Config */,
+				C0151238C64AF5B0EA77E7C4 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		2CA175DA30E0DDE2E1DB321B /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				5EE6FECC59A4DCD19A9CCFFD /* Info.plist */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		C0151238C64AF5B0EA77E7C4 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				9113FB7DBCD01E5443DFD128 /* CoreScope.app */,
+				E2C3859A7F560D95FBC9E25D /* CoreScopeHelper */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		36342A213E6ACF1592D9AF00 /* CoreScopeHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BBE14A68FF66C92D822487FA /* Build configuration list for PBXNativeTarget "CoreScopeHelper" */;
+			buildPhases = (
+				5C8A26FAF20970FBA851BF26 /* Sources */,
+				7344153F926976AD5833DA53 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				542340C6DE3CD56701A518E6 /* Shared */,
+				8B92713B607B0D15E7209356 /* CoreScopeHelper */,
+			);
+			name = CoreScopeHelper;
+			packageProductDependencies = (
+			);
+			productName = CoreScopeHelper;
+			productReference = E2C3859A7F560D95FBC9E25D /* CoreScopeHelper */;
+			productType = "com.apple.product-type.tool";
+		};
+		D4AADFAB345CF4CB90763883 /* CoreScope */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 779A1FDE3EE5D3A195CF8FC8 /* Build configuration list for PBXNativeTarget "CoreScope" */;
+			buildPhases = (
+				F5D650712772CA7E77C294B0 /* Sources */,
+				E532050E93B4789BD7FCA6B3 /* Frameworks */,
+				3001F5E78C8B1EDDD2E8B105 /* Resources */,
+				57908841807516180FE9F332 /* Embed Privileged Helper */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FC374F90ED7FF318F799EBE0 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				40B1F387DD7375FACB1FA413 /* CoreScope */,
+				542340C6DE3CD56701A518E6 /* Shared */,
+			);
+			name = CoreScope;
+			packageProductDependencies = (
+			);
+			productName = CoreScope;
+			productReference = 9113FB7DBCD01E5443DFD128 /* CoreScope.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B59CD80E508091039E67E1B1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2710;
+				LastUpgradeCheck = 2710;
+				TargetAttributes = {
+					36342A213E6ACF1592D9AF00 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					D4AADFAB345CF4CB90763883 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+				};
+			};
+			buildConfigurationList = CA67C0BB41979A5637AA2CEE /* Build configuration list for PBXProject "CoreScope" */;
+			developmentRegion = ko;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ko,
+				en,
+				ja,
+				Base,
+			);
+			mainGroup = 047345B6FB26565D94606116;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C0151238C64AF5B0EA77E7C4 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D4AADFAB345CF4CB90763883 /* CoreScope */,
+				36342A213E6ACF1592D9AF00 /* CoreScopeHelper */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3001F5E78C8B1EDDD2E8B105 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5C8A26FAF20970FBA851BF26 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F5D650712772CA7E77C294B0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FC374F90ED7FF318F799EBE0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 36342A213E6ACF1592D9AF00 /* CoreScopeHelper */;
+			targetProxy = 6FF39A6094EF78C54CE2D827 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		44EF55473D5CD05BCE14297A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		5052DF7A967679C035E492AE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		705AA7918EC43518A5996C6F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = "-lIOReport";
+				PRODUCT_BUNDLE_IDENTIFIER = app.corescope.CoreScope;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = Shared/CSensorKit/CSensorKit.h;
+			};
+			name = Debug;
+		};
+		C7D025D50003BC5D7BD05ED1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				OTHER_LDFLAGS = (
+					"-lIOReport",
+					"-framework",
+					IOKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.corescope.helper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = Shared/CSensorKit/CSensorKit.h;
+			};
+			name = Release;
+		};
+		F1131F021187193ECD5C015E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = "-lIOReport";
+				PRODUCT_BUNDLE_IDENTIFIER = app.corescope.CoreScope;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = Shared/CSensorKit/CSensorKit.h;
+			};
+			name = Release;
+		};
+		FCE93571C05E385F7A73BCEB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				OTHER_LDFLAGS = (
+					"-lIOReport",
+					"-framework",
+					IOKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.corescope.helper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = Shared/CSensorKit/CSensorKit.h;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		779A1FDE3EE5D3A195CF8FC8 /* Build configuration list for PBXNativeTarget "CoreScope" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				705AA7918EC43518A5996C6F /* Debug */,
+				F1131F021187193ECD5C015E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BBE14A68FF66C92D822487FA /* Build configuration list for PBXNativeTarget "CoreScopeHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FCE93571C05E385F7A73BCEB /* Debug */,
+				C7D025D50003BC5D7BD05ED1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CA67C0BB41979A5637AA2CEE /* Build configuration list for PBXProject "CoreScope" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5052DF7A967679C035E492AE /* Debug */,
+				44EF55473D5CD05BCE14297A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B59CD80E508091039E67E1B1 /* Project object */;
+}
