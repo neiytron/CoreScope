@@ -15,6 +15,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var visibilityObservations: [NSKeyValueObservation] = []
     private var signature = ""
     private var popover: NSPopover?
+    private var train: TrainItem?
 
     init(store: MonitorStore, settings: AppSettings, actions: AppActions, navigation: AppNavigation) {
         self.store = store
@@ -33,9 +34,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             _ = settings.menuBarFontSize
             _ = settings.menuBarSpacing
             _ = settings.temperatureUnit
+            _ = settings.train
         } onChange: { [weak self] in
             DispatchQueue.main.async {
                 guard let self else { return }
+                self.updateTrain()
                 self.rebuildIfNeeded(force: false)
                 self.update()
                 self.observeSettings()
@@ -45,7 +48,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     private func rebuildIfNeeded(force: Bool) {
         let enabled = settings.menuBarItems.filter(\.isEnabled)
+        // The train matters here only for the fallback icon, so it rebuilds nothing while metric items are shown.
         let newSignature = settings.menuBarMode.rawValue + "|" + enabled.map(\.id.uuidString).joined(separator: ",")
+            + (enabled.isEmpty && settings.train.isEnabled ? "|train" : "")
         guard force || newSignature != signature else { return }
         signature = newSignature
         visibilityObservations.removeAll()
@@ -55,7 +60,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
         let groups: [[MenuBarItemConfig]]
         if enabled.isEmpty {
-            groups = [[]] // fallback icon so the app stays reachable
+            // A fallback icon keeps the app reachable, unless the train is in the menu bar.
+            groups = settings.train.isEnabled ? [] : [[]]
         } else if settings.menuBarMode == .combined {
             groups = [enabled]
         } else {
@@ -94,8 +100,22 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
     }
 
+    /// Adds or removes the train item; `update()` refreshes it.
+    private func updateTrain() {
+        if settings.train.isEnabled {
+            if train == nil {
+                train = TrainItem(settings: settings, store: store, target: self, action: #selector(statusItemClicked(_:)))
+            }
+        } else if let train {
+            train.remove()
+            self.train = nil
+        }
+    }
+
     /// Re-renders every status item (called each sampling tick).
     func update() {
+        if settings.train.isEnabled, train == nil { updateTrain() }
+        train?.sample()
         renderer.fontSize = settings.menuBarFontSize.valuePoints
         renderer.spacing = CGFloat(settings.menuBarSpacing)
         for (index, item) in statusItems.enumerated() {
@@ -128,12 +148,17 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     private func showContextMenu(for button: NSStatusBarButton) {
-        guard statusItems.indices.contains(button.tag) else { return }
-        let item = statusItems[button.tag]
+        let isTrain = train?.statusItem.button === button
+        guard let item = isTrain ? train?.statusItem : (statusItems.indices.contains(button.tag) ? statusItems[button.tag] : nil)
+        else { return }
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(withTitle: String(localized: "CoreScope 열기"), action: #selector(openMain), keyEquivalent: "").target = self
-        menu.addItem(withTitle: String(localized: "메뉴 막대 사용자화…"), action: #selector(openMenuBarSettings), keyEquivalent: "").target = self
+        if isTrain {
+            menu.addItem(withTitle: String(localized: "열차 설정…"), action: #selector(openTrainSettings), keyEquivalent: "").target = self
+        } else {
+            menu.addItem(withTitle: String(localized: "메뉴 막대 사용자화…"), action: #selector(openMenuBarSettings), keyEquivalent: "").target = self
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: String(localized: "CoreScope 종료"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         // Native presentation: assign the menu, let the button open it, then detach so left-click keeps the popover.
@@ -144,14 +169,16 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     nonisolated func menuDidClose(_ menu: NSMenu) {
         MainActor.assumeIsolated {
             for item in statusItems where item.menu === menu { item.menu = nil }
+            if train?.statusItem.menu === menu { train?.statusItem.menu = nil }
         }
     }
 
     @objc private func openMain() { actions.openMainWindow(nil) }
     @objc private func openMenuBarSettings() { actions.openSettings(.menubar) }
+    @objc private func openTrainSettings() { actions.openSettings(.train) }
 
     func showPopoverFromFirstItem() {
-        if let button = statusItems.first?.button { togglePopover(from: button) }
+        if let button = statusItems.first?.button ?? train?.statusItem.button { togglePopover(from: button) }
     }
 
     func togglePopover(from button: NSStatusBarButton) {

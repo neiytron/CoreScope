@@ -51,13 +51,14 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
 }
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, menubar, helper
+    case general, menubar, train, helper
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: return String(localized: "일반")
         case .menubar: return String(localized: "메뉴 막대")
+        case .train: return String(localized: "열차")
         case .helper: return String(localized: "권한 헬퍼")
         }
     }
@@ -66,6 +67,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gearshape"
         case .menubar: return "menubar.rectangle"
+        case .train: return "train.side.front.car"
         case .helper: return "lock.shield"
         }
     }

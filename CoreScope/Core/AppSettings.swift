@@ -70,6 +70,10 @@ final class AppSettings {
     var hideFromDock: Bool { didSet { save("hideFromDock", hideFromDock) } }
     var showMainWindowAtLaunch: Bool { didSet { save("showMainWindowAtLaunch", showMainWindowAtLaunch) } }
     var menuBarItems: [MenuBarItemConfig] { didSet { saveItems() } }
+    /// The running train: its own menu bar item.
+    var train: TrainSettings {
+        didSet { if let data = try? JSONEncoder().encode(train) { defaults.set(data, forKey: "train") } }
+    }
     var menuBarMode: MenuBarMode { didSet { save("menuBarMode", menuBarMode.rawValue) } }
     var menuBarFontSize: MenuBarFontSize { didSet { save("menuBarFontSize", menuBarFontSize.rawValue) } }
     var menuBarClickAction: MenuBarClickAction { didSet { save("menuBarClickAction", menuBarClickAction.rawValue) } }
@@ -103,6 +107,7 @@ final class AppSettings {
         helperPromptSuppressed = d.object(forKey: "helperPromptSuppressed") as? Bool ?? false
         chartWindow = d.object(forKey: "chartWindow") as? Double ?? 300
         appLanguage = AppLanguage.current
+        train = d.data(forKey: "train").flatMap { try? JSONDecoder().decode(TrainSettings.self, from: $0) } ?? TrainSettings()
         if let data = d.data(forKey: "menuBarItems"), let items = try? JSONDecoder().decode([MenuBarItemConfig].self, from: data) {
             menuBarItems = items
         } else {

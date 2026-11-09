@@ -2178,6 +2178,54 @@
         }
       }
     },
+    "구간 삭제": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Range"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区間を削除"
+          }
+        }
+      }
+    },
+    "구간 추가": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Range"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区間を追加"
+          }
+        }
+      }
+    },
+    "구간별": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ranges"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区間ごと"
+          }
+        }
+      }
+    },
     "구성 요소": {
       "localizations": {
         "en": {
@@ -2670,6 +2718,22 @@
         }
       }
     },
+    "내용": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容"
+          }
+        }
+      }
+    },
     "내장": {
       "localizations": {
         "en": {
@@ -2894,6 +2958,22 @@
         }
       }
     },
+    "달리는 폭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Width"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走行幅"
+          }
+        }
+      }
+    },
     "도움말": {
       "localizations": {
         "en": {
@@ -3002,6 +3082,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ディスプレイエンジン"
+          }
+        }
+      }
+    },
+    "따라갈 값": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連動する値"
           }
         }
       }
@@ -3190,6 +3286,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "メニューバーに%lld個追加"
+          }
+        }
+      }
+    },
+    "메뉴 막대에 열차 표시": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Train in Menu Bar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューバーに列車を表示"
           }
         }
       }
@@ -3686,6 +3798,22 @@
         }
       }
     },
+    "모양": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観"
+          }
+        }
+      }
+    },
     "무선 (Wi-Fi/Bluetooth)": {
       "localizations": {
         "en": {
@@ -3714,6 +3842,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ワイヤレスモジュール"
+          }
+        }
+      }
+    },
+    "방식": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方式"
+          }
+        }
+      }
+    },
+    "배경이 움직임": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenery Moves"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景が動く"
           }
         }
       }
@@ -3916,6 +4076,22 @@
         }
       }
     },
+    "보통열차": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Train"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "普通列車"
+          }
+        }
+      }
+    },
     "복사하기": {
       "localizations": {
         "en": {
@@ -3972,6 +4148,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ボリューム%lld個"
+          }
+        }
+      }
+    },
+    "부드럽게 가감속": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smooth acceleration"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なめらかに加減速"
           }
         }
       }
@@ -4276,6 +4468,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "カラー"
+          }
+        }
+      }
+    },
+    "선로": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線路"
           }
         }
       }
@@ -4666,6 +4874,54 @@
         }
       }
     },
+    "속도": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速度"
+          }
+        }
+      }
+    },
+    "속도선": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed Lines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スピード線"
+          }
+        }
+      }
+    },
+    "속도에 따라": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Speed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速度に応じて"
+          }
+        }
+      }
+    },
     "송신": {
       "localizations": {
         "en": {
@@ -4726,6 +4982,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "受信"
+          }
+        }
+      }
+    },
+    "수치": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数値"
           }
         }
       }
@@ -4924,6 +5196,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "システム情報"
+          }
+        }
+      }
+    },
+    "신칸센": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shinkansen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新幹線"
           }
         }
       }
@@ -5408,6 +5696,22 @@
         }
       }
     },
+    "연속": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuous"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連続"
+          }
+        }
+      }
+    },
     "열 압력": {
       "localizations": {
         "en": {
@@ -5440,6 +5744,118 @@
         }
       }
     },
+    "열차": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列車"
+          }
+        }
+      }
+    },
+    "열차 미리보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train Preview"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列車のプレビュー"
+          }
+        }
+      }
+    },
+    "열차 설정…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train Settings…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列車の設定…"
+          }
+        }
+      }
+    },
+    "열차 설정을 기본값으로 재설정할까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset train settings to defaults?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列車の設定をデフォルトにリセットしますか？"
+          }
+        }
+      }
+    },
+    "열차 안": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Train"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "車内"
+          }
+        }
+      }
+    },
+    "열차 옆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beside Train"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列車の横"
+          }
+        }
+      }
+    },
+    "열차가 지나감": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train Passes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列車が通過"
+          }
+        }
+      }
+    },
     "예": {
       "localizations": {
         "en": {
@@ -5468,6 +5884,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "カット"
+          }
+        }
+      }
+    },
+    "오른쪽": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右"
           }
         }
       }
@@ -5616,6 +6048,22 @@
         }
       }
     },
+    "왼쪽": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左"
+          }
+        }
+      }
+    },
     "요약 팝오버 열기": {
       "localizations": {
         "en": {
@@ -5686,6 +6134,22 @@
         }
       }
     },
+    "움직임": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動き"
+          }
+        }
+      }
+    },
     "원형": {
       "localizations": {
         "en": {
@@ -5714,6 +6178,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "上"
+          }
+        }
+      }
+    },
+    "위치": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置"
           }
         }
       }
@@ -5858,6 +6338,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "イメージシグナルプロセッサ"
+          }
+        }
+      }
+    },
+    "이상": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and above"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以上"
           }
         }
       }
@@ -6350,6 +6846,22 @@
         }
       }
     },
+    "전주": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poles"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電柱"
+          }
+        }
+      }
+    },
     "전체": {
       "localizations": {
         "en": {
@@ -6628,6 +7140,22 @@
         }
       }
     },
+    "진행 방향": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進行方向"
+          }
+        }
+      }
+    },
     "집계": {
       "localizations": {
         "en": {
@@ -6820,6 +7348,22 @@
         }
       }
     },
+    "최저": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Min"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低"
+          }
+        }
+      }
+    },
     "출처": {
       "localizations": {
         "en": {
@@ -6896,6 +7440,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "測定"
+          }
+        }
+      }
+    },
+    "측정값": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定値"
           }
         }
       }

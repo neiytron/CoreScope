@@ -97,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     /// corescope://page/<overview|cpu|gpu|memory|power|sensors|network|processes|system>
-    /// corescope://settings/<general|menubar|helper>, corescope://popover, corescope://hide
+    /// corescope://settings/<general|menubar|train|helper>, corescope://popover, corescope://hide
     func application(_ application: NSApplication, open urls: [URL]) {
         // URL events can arrive before launch has finished; handle them once everything exists.
         guard launched else {
@@ -183,6 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 let view: AnyView
                 switch pane {
                 case .general: view = AnyView(GeneralSettingsView())
+                case .train: view = AnyView(TrainSettingsView())
                 case .menubar: view = AnyView(MenuBarSettingsView())
                 case .helper: view = AnyView(HelperSettingsView())
                 }
