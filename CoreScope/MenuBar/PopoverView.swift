@@ -74,23 +74,13 @@ struct PopoverView: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 Spacer()
-                Menu {
-                    Button("메뉴 막대 사용자화…") {
-                        actions.closePopover()
-                        actions.openSettings(.menubar)
-                    }
-                    Button("설정…") {
-                        actions.closePopover()
-                        actions.openSettings(nil)
-                    }
-                    Divider()
-                    Button("CoreScope 종료") { NSApp.terminate(nil) }
+                Button {
+                    actions.closePopover()
+                    actions.openSettings(nil)
                 } label: {
                     Image(systemName: "gearshape")
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
+                .buttonStyle(.borderless)
                 .help("설정")
             }
             .controlSize(.regular)
