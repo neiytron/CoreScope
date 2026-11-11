@@ -181,7 +181,7 @@ final class TrainItem {
         guard key != drawnKey else { return }
         drawnKey = key
         let frame = TrainRenderer.Frame(distance: quantized, speed: motion.speed, topSpeed: train.currentRules.topSpeed,
-                                        text: text, accent: train.metric.accent)
+                                        text: text, minText: TrainItem.valueTemplate(train), accent: train.metric.accent)
         button.image = renderer.image(train, frame: frame, dark: dark).bitmap(scale: scale)
     }
 
@@ -192,6 +192,21 @@ final class TrainItem {
         case .inside, .beside:
             guard train.valueContent == .speed else { return train.metric.text(value) }
             return "\(Int(speed.rounded()))" + (train.valuePlacement == .beside ? " km/h" : "")
+        }
+    }
+
+    /// The base size of the value's room: a typical short value in the same format (digits are all one width).
+    static func valueTemplate(_ train: TrainSettings) -> String? {
+        switch train.valuePlacement {
+        case .none: return nil
+        case .inside, .beside:
+            guard train.valueContent == .metric else { return "000" + (train.valuePlacement == .beside ? " km/h" : "") }
+            switch train.metric.unit {
+            case .percent: return "00%"
+            case .temperature: return "00°"
+            case .watts: return "0.0W"
+            case .rpm: return "0000"
+            }
         }
     }
 }

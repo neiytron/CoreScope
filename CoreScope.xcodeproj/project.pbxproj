@@ -331,7 +331,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 27.1.1;
 				OTHER_LDFLAGS = "-lIOReport";
 				PRODUCT_BUNDLE_IDENTIFIER = app.corescope.CoreScope;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -375,7 +375,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 27.1.1;
 				OTHER_LDFLAGS = "-lIOReport";
 				PRODUCT_BUNDLE_IDENTIFIER = app.corescope.CoreScope;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -229,7 +229,7 @@ private struct TrainPreview: View {
     @Environment(AppSettings.self) private var settings
     @Environment(MonitorStore.self) private var store
     @Environment(\.displayScale) private var displayScale
-    /// One renderer for the preview, so the value keeps its width from frame to frame.
+    /// One renderer shared by the preview's frames.
     private static let renderer = TrainRenderer()
     @State private var clock = PreviewClock()
 
@@ -277,6 +277,7 @@ private struct TrainPreview: View {
         let frame = TrainRenderer.Frame(distance: (motion.distance * scale).rounded() / scale, speed: motion.speed,
                                         topSpeed: train.currentRules.topSpeed,
                                         text: TrainItem.valueText(train, value: value, speed: motion.speed),
+                                        minText: TrainItem.valueTemplate(train),
                                         accent: train.metric.accent)
         let image = renderer.image(train, frame: frame, dark: dark)
         guard image.isTemplate else { return image }

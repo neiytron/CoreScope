@@ -15,15 +15,14 @@ final class TrainRenderer {
         var topSpeed: Double
         /// Value text, when it is shown.
         var text: String?
+        /// The narrowest the value's room gets (a typical short value, such as "0.0W"), so the train keeps one size
+        /// for everyday values and grows only for longer ones.
+        var minText: String?
         var accent: NSColor
     }
 
     /// Font size of the menu bar items (the value text follows it).
-    var fontSize: CGFloat = 12 { didSet { if fontSize != oldValue { slot = (0, nil, 0) } } }
-    /// Width kept for the value text: grows at once, shrinks only after a minute of narrower values. It starts over
-    /// when what is shown changes (placement, content, metric), so one setting's width never carries into another.
-    private var slot: (width: CGFloat, narrowSince: Date?, recent: CGFloat) = (0, nil, 0)
-    private var slotKey = ""
+    var fontSize: CGFloat = 12
 
     private var height: CGFloat { NSStatusBar.system.thickness }
     private let railY: CGFloat = 18
@@ -40,20 +39,6 @@ final class TrainRenderer {
 
     private func textWidth(_ s: String, _ font: NSFont) -> CGFloat {
         ceil((s as NSString).size(withAttributes: [.font: font]).width)
-    }
-
-    private func slotWidth(_ needed: CGFloat) -> CGFloat {
-        let now = Date()
-        if needed >= slot.width {
-            slot = (needed, nil, 0)
-        } else if let since = slot.narrowSince {
-            slot.recent = max(slot.recent, needed)
-            if now.timeIntervalSince(since) >= 60 { slot = (slot.recent, nil, 0) }
-        } else {
-            slot.narrowSince = now
-            slot.recent = needed
-        }
-        return slot.width
     }
 
     // MARK: Car shapes
@@ -153,11 +138,6 @@ final class TrainRenderer {
     // MARK: Frame
 
     func image(_ settings: TrainSettings, frame: Frame, dark: Bool) -> NSImage {
-        let key = "\(settings.valuePlacement.rawValue)|\(settings.valueContent.rawValue)|\(settings.metric.rawValue)"
-        if key != slotKey {
-            slotKey = key
-            slot = (0, nil, 0)
-        }
         let template = settings.colorMode == .monochrome
         let primary: NSColor = template ? .black : (dark ? .white : .black)
         let body: NSColor
@@ -170,8 +150,13 @@ final class TrainRenderer {
 
         let inside = settings.valuePlacement == .inside ? frame.text : nil
         let beside = settings.valuePlacement == .beside ? frame.text : nil
-        let insideWidth = inside.map { slotWidth(textWidth($0, insideFont)) }
-        let besideWidth = beside.map { slotWidth(textWidth($0, besideFont)) }
+        // Sized to the value now, but never below the typical short value: the car (and the item) grow only for
+        // longer values and come back as soon as they shrink again.
+        func room(_ text: String, _ font: NSFont) -> CGFloat {
+            max(textWidth(text, font), frame.minText.map { textWidth($0, font) } ?? 0)
+        }
+        let insideWidth = inside.map { room($0, insideFont) }
+        let besideWidth = beside.map { room($0, besideFont) }
         let length = car(settings.style, x: 0, valueWidth: insideWidth).length
         let stage: CGFloat = settings.motion == .scenery
             ? margin + length + (settings.showSpeedLines ? trail : margin)
