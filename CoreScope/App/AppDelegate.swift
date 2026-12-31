@@ -19,15 +19,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var pendingURLs: [URL] = []
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        // The bundle starts as a menu bar app (LSUIElement), so a hidden Dock icon never flashes at launch; the
-        // regular policy is set here, before the app is first activated, so its menu bar shows normally.
-        if !settings.hideFromDock { NSApp.setActivationPolicy(.regular) }
         // Opened at login: stay quiet (no prompts) until the user opens the window.
         if let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == kAEOpenApplication,
            event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem {
             launchedAsLoginItem = true
         }
+        // The bundle starts as a menu bar app (LSUIElement), so a hidden Dock icon never flashes at launch; the
+        // regular policy is set here, before the app is first activated, so its menu bar shows normally.
+        if !settings.hideFromDock || opensWindowAtLaunch { NSApp.setActivationPolicy(.regular) }
     }
+
+    private var opensWindowAtLaunch: Bool { settings.showMainWindowAtLaunch && !launchedAsLoginItem }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let info = SystemInfoProvider.gather()
@@ -78,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         default: break
         }
 
-        if settings.showMainWindowAtLaunch && !launchedAsLoginItem {
+        if opensWindowAtLaunch {
             showMainWindow(page: nil)
         }
         if args?.bool(forKey: "CSOpenSettings") == true { showSettings(tab: nil) }
@@ -136,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 guard let self else { return }
                 self.sampler.setInterval(self.settings.updateInterval)
                 self.sampler.setPinnedSensors(self.settings.menuBarItems.compactMap(\.sensorID))
-                self.applyDockPolicy()
+                self.updateDockPolicy()
                 self.observeSettings()
             }
         }
@@ -169,8 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.setFrameAutosaveName("CoreScopeMainWindow")
             mainWindow = window
         }
-        mainWindow?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        present(mainWindow)
         // The helper is requested once per launch, in the main window's context.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.promptForHelperIfNeeded() }
     }
@@ -217,8 +218,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else if let tab {
             settingsTabs?.select(tab)
         }
-        settingsWindow?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        present(settingsWindow)
+    }
+
+    /// Brings a window to the front, with the Dock icon it keeps while it is open.
+    private func present(_ window: NSWindow?) {
+        window?.makeKeyAndOrderFront(nil)
+        if !updateDockPolicy(front: window) { NSApp.activate(ignoringOtherApps: true) }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -230,23 +236,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             settingsWindow = nil
             settingsTabs = nil
         }
+        // Once the window is gone.
+        DispatchQueue.main.async { [weak self] in self?.updateDockPolicy() }
     }
 
     /// Regular app with a Dock icon, or menu bar only (accessory: no Dock icon, no app switcher entry, no menu bar
-    /// menus). Switching keeps the app in front, so the window in use stays where it is.
-    private func applyDockPolicy() {
-        let policy: NSApplication.ActivationPolicy = settings.hideFromDock ? .accessory : .regular
-        guard NSApp.activationPolicy() != policy else { return }
-        let front = NSApp.keyWindow
+    /// menus). An app hidden from the Dock is still in it while a window is open, minimized ones included. Returns
+    /// whether it became regular, and so brings itself to the front.
+    @discardableResult
+    private func updateDockPolicy(front: NSWindow? = nil) -> Bool {
+        let hidden = settings.hideFromDock && mainWindow == nil && settingsWindow == nil
+        let policy: NSApplication.ActivationPolicy = hidden ? .accessory : .regular
+        guard NSApp.activationPolicy() != policy else { return false }
         NSApp.setActivationPolicy(policy)
-        guard policy == .regular else {
-            // Becoming accessory deactivates the app; take the focus back on the next turn of the run loop.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                NSApp.activate(ignoringOtherApps: true)
-                front?.makeKeyAndOrderFront(nil)
-            }
-            return
-        }
+        guard policy == .regular else { return false }
         // An app that becomes regular while already active gets its menu bar only on its next activation: hand the
         // focus to the Dock for a moment and take it back.
         NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.activate()
@@ -254,6 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSApp.activate(ignoringOtherApps: true)
             front?.makeKeyAndOrderFront(nil)
         }
+        return true
     }
 
     /// Opens a new copy of the app once this one has quit (for a language change).

@@ -4,7 +4,7 @@ import Observation
 
 /// Owns the NSStatusItems (one combined item or one per metric) and the summary popover.
 @MainActor
-final class MenuBarController: NSObject, NSMenuDelegate {
+final class MenuBarController: NSObject, NSMenuDelegate, NSPopoverDelegate {
     private let store: MonitorStore
     private let settings: AppSettings
     private let actions: AppActions
@@ -15,6 +15,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var visibilityObservations: [NSKeyValueObservation] = []
     private var signature = ""
     private var popover: NSPopover?
+    private var popoverMonitors: [Any] = []
+    private var popoverActivationObserver: NSObjectProtocol?
+    /// When the popover last closed (system uptime, like event timestamps).
+    private var popoverClosedAt: TimeInterval = 0
     private var train: TrainItem?
 
     init(store: MonitorStore, settings: AppSettings, actions: AppActions, navigation: AppNavigation) {
@@ -186,8 +190,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             popover.performClose(nil)
             return
         }
+        // The press of this very click on the item already closed it; the release must not open it again.
+        guard ProcessInfo.processInfo.systemUptime - popoverClosedAt > 0.3 else { return }
         let popover = NSPopover()
         popover.behavior = .transient
+        popover.delegate = self
         popover.animates = true
         let root = PopoverView()
             .environment(store)
@@ -203,5 +210,43 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         actions.closePopoverHandler = { [weak popover] in popover?.performClose(nil) }
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        watchOutsideClicks(of: popover)
+    }
+
+    /// A transient popover closes by itself only while its app is active, and an app opened from the menu bar is not
+    /// always allowed to become active. So any press outside it, or a switch to another app, closes it here.
+    private func watchOutsideClicks(of popover: NSPopover) {
+        stopWatchingClicks()
+        let presses: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        if let others = NSEvent.addGlobalMonitorForEvents(matching: presses, handler: { [weak popover] _ in
+            popover?.performClose(nil)
+        }) {
+            popoverMonitors.append(others)
+        }
+        if let own = NSEvent.addLocalMonitorForEvents(matching: presses, handler: { [weak popover] event in
+            if let popover, event.window !== popover.contentViewController?.view.window { popover.performClose(nil) }
+            return event
+        }) {
+            popoverMonitors.append(own)
+        }
+        popoverActivationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak popover] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard app?.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
+            MainActor.assumeIsolated { popover?.performClose(nil) }
+        }
+    }
+
+    private func stopWatchingClicks() {
+        popoverMonitors.forEach(NSEvent.removeMonitor)
+        popoverMonitors = []
+        if let popoverActivationObserver { NSWorkspace.shared.notificationCenter.removeObserver(popoverActivationObserver) }
+        popoverActivationObserver = nil
+    }
+
+    func popoverWillClose(_ notification: Notification) {
+        guard notification.object as? NSPopover === popover else { return }
+        popoverClosedAt = ProcessInfo.processInfo.systemUptime
+        stopWatchingClicks()
     }
 }

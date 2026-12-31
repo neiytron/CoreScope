@@ -15,9 +15,11 @@ final class TrainRenderer {
         var topSpeed: Double
         /// Value text, when it is shown.
         var text: String?
-        /// The narrowest the value's room gets (a typical short value, such as "0.0W"), so the train keeps one size
-        /// for everyday values and grows only for longer ones.
-        var minText: String?
+        /// The widest value to expect (such as "000W"). The car is sized to `text`, but the image to this, so a longer
+        /// or shorter value never resizes the status item (see `image`).
+        var widestText: String?
+        /// Width the car is sized to while it eases from one value's length to the next; nil fits `text` at once.
+        var valueWidth: CGFloat?
         var accent: NSColor
     }
 
@@ -38,8 +40,12 @@ final class TrainRenderer {
     private var besideFont: NSFont { .monospacedDigitSystemFont(ofSize: fontSize, weight: .medium) }
 
     private func textWidth(_ s: String, _ font: NSFont) -> CGFloat {
-        ceil((s as NSString).size(withAttributes: [.font: font]).width)
+        // Half points: whole pixels on a Retina display, and no more slack than that around the value.
+        ceil((s as NSString).size(withAttributes: [.font: font]).width * 2) / 2
     }
+
+    /// Width the car makes for a value riding in it.
+    func insideWidth(of text: String) -> CGFloat { textWidth(text, insideFont) }
 
     // MARK: Car shapes
 
@@ -53,7 +59,10 @@ final class TrainRenderer {
         var textY: CGFloat
     }
 
-    /// `valueWidth`: room the value needs when it rides in the car; the car grows only for that.
+    /// Clear space on each side of a value in the car.
+    private static let valuePadding: CGFloat = 2
+
+    /// `valueWidth`: width of the value riding in the car, which is exactly as long as that needs.
     private func car(_ style: TrainSettings.Style, x: CGFloat, valueWidth: CGFloat?) -> Car {
         switch style {
         case .shinkansen: return shinkansen(x: x, valueWidth: valueWidth)
@@ -64,7 +73,9 @@ final class TrainRenderer {
     /// Bullet train lead car: flat roof, then a long smooth slope down to a low rounded tip.
     private func shinkansen(x: CGFloat, valueWidth: CGFloat?) -> Car {
         let top: CGFloat = 7, bottom: CGFloat = 16.5, nose: CGFloat = 13
-        let cabin = max(12, (valueWidth ?? 0) + 5)
+        // The windshield reaches 1 pt back into the cabin.
+        let pad = Self.valuePadding
+        let cabin = valueWidth.map { $0 + 2 * pad + 1 } ?? 12
         let length = cabin + nose
         let end = x + length, noseStart = x + cabin
         let body = NSBezierPath()
@@ -95,14 +106,15 @@ final class TrainRenderer {
             // The value takes the cabin; the stripe stays on the nose.
             cutouts.append(NSBezierPath(rect: NSRect(x: noseStart, y: bottom - 2.5, width: (nose * 0.65).rounded(), height: 1)))
         }
-        return Car(length: length, fills: [body], cutouts: cutouts, textSpan: (x + 1)...(noseStart - 1.2), textY: (top + bottom) / 2)
+        return Car(length: length, fills: [body], cutouts: cutouts, textSpan: (x + pad)...(noseStart - 1 - pad), textY: (top + bottom) / 2)
     }
 
     /// Local diesel railcar: a boxy body with an upright front, a door, square windows, bogies and a roof unit.
     private func local(x: CGFloat, valueWidth: CGFloat?) -> Car {
         let top: CGFloat = 5.5, bottom: CGFloat = 16
-        let rear = max(12, (valueWidth ?? 0) + 4)
-        let length = rear + 9.5
+        // From the front: 7 pt of cab and door; the rest is the value's, or the windows'.
+        let pad = Self.valuePadding
+        let length = valueWidth.map { $0 + 2 * pad + 7 } ?? 21.5
         let end = x + length
         let body = NSBezierPath()
         body.move(to: NSPoint(x: x, y: bottom))
@@ -132,7 +144,7 @@ final class TrainRenderer {
             cutouts.append(NSBezierPath(rect: NSRect(x: x + 1, y: bottom - 2.5, width: (length - 9).rounded(), height: 1)))
         }
         return Car(length: length, fills: [body, roofUnit] + bogies, cutouts: cutouts,
-                   textSpan: (x + 1)...(end - 8.5), textY: (top + bottom) / 2)
+                   textSpan: (x + pad)...(end - 7 - pad), textY: (top + bottom) / 2)
     }
 
     // MARK: Frame
@@ -150,23 +162,27 @@ final class TrainRenderer {
 
         let inside = settings.valuePlacement == .inside ? frame.text : nil
         let beside = settings.valuePlacement == .beside ? frame.text : nil
-        // Sized to the value now, but never below the typical short value: the car (and the item) grow only for
-        // longer values and come back as soon as they shrink again.
+        // The car fits the value now; the image fits the widest value. When a status item changes width, the menu bar
+        // first pushes it aside and then slides it back, so the item keeps one width and only the car in it changes:
+        // its front stays where it is and its tail grows or shrinks over the track.
         func room(_ text: String, _ font: NSFont) -> CGFloat {
-            max(textWidth(text, font), frame.minText.map { textWidth($0, font) } ?? 0)
+            max(textWidth(text, font), frame.widestText.map { textWidth($0, font) } ?? 0)
         }
-        let insideWidth = inside.map { room($0, insideFont) }
+        let insideWidth = inside.map { frame.valueWidth ?? textWidth($0, insideFont) }
         let besideWidth = beside.map { room($0, besideFont) }
         let length = car(settings.style, x: 0, valueWidth: insideWidth).length
+        let maxLength = car(settings.style, x: 0, valueWidth: inside.map { room($0, insideFont) }).length
         let stage: CGFloat = settings.motion == .scenery
-            ? margin + length + (settings.showSpeedLines ? trail : margin)
-            : max(CGFloat(settings.stageWidth), length + 10)
+            ? margin + maxLength + (settings.showSpeedLines ? trail : margin)
+            : max(CGFloat(settings.stageWidth), maxLength + 10)
         let total = stage + (besideWidth.map { $0 + 4 } ?? 0)
         // The train sits still in "scenery" motion (room for the speed lines behind it); otherwise it enters at the
-        // near end and leaves at the far one, starting from the middle so a standing train is in view.
-        let x0: CGFloat = settings.motion == .scenery
-            ? stage - margin - length
-            : (frame.distance + length + (stage - length) / 2).truncatingRemainder(dividingBy: stage + length) - length
+        // near end and leaves at the far one, starting from the middle so a standing train is in view. The run is
+        // measured with the longest car, or a new length would make a passing train jump.
+        let front: CGFloat = settings.motion == .scenery
+            ? stage - margin
+            : (frame.distance + maxLength + (stage - maxLength) / 2).truncatingRemainder(dividingBy: stage + maxLength)
+        let x0 = front - length
         let shape = car(settings.style, x: x0, valueWidth: insideWidth)
         let mirror = settings.direction == .left
         let bob: CGFloat = frame.speed > 0.5 && Int(frame.distance / 6) % 2 == 1 ? 0.5 : 0
@@ -207,7 +223,7 @@ final class TrainRenderer {
             let share = frame.speed / max(1, frame.topSpeed)
             if settings.showSpeedLines, share > 0.45 {
                 primary.withAlphaComponent(0.5).setFill()
-                let room: CGFloat = settings.motion == .scenery ? x0 - 0.5 : 11
+                let room: CGFloat = settings.motion == .scenery ? trail - 0.5 : 11
                 let grow = 0.45 + 0.55 * CGFloat(min(1, (share - 0.45) / 0.55))
                 for (k, y) in [CGFloat(8), 11.5, 14.5].enumerated() {
                     let drift = (frame.distance + CGFloat(k) * 2).truncatingRemainder(dividingBy: 4) / 4
@@ -225,11 +241,11 @@ final class TrainRenderer {
             shape.cutouts.forEach { $0.fill() }
             ctx.restoreGState()
 
-            // The value in the car, cut out of it (never mirrored).
+            // The value in the car, cut out of it (never mirrored). It keeps its place behind the cab, and the tail makes
+            // room for it.
             if let inside {
                 let size = (inside as NSString).size(withAttributes: [.font: insideFont])
-                let span = shape.textSpan
-                let localX = span.lowerBound + (span.upperBound - span.lowerBound - size.width) / 2
+                let localX = shape.textSpan.upperBound - size.width
                 let x = mirror ? stage - localX - size.width : localX
                 ctx.saveGState()
                 ctx.clip(to: CGRect(x: 0, y: 0, width: stage, height: height))
@@ -241,10 +257,10 @@ final class TrainRenderer {
                 ctx.restoreGState()
             }
 
-            // The value beside the train, after the track.
-            if let beside, let besideWidth {
+            // The value beside the train, right after the track; the slack of a short value stays at the outer end.
+            if let beside {
                 let size = (beside as NSString).size(withAttributes: [.font: besideFont])
-                (beside as NSString).draw(at: NSPoint(x: stage + 4 + besideWidth - size.width, y: (height - size.height) / 2),
+                (beside as NSString).draw(at: NSPoint(x: stage + 4, y: (height - size.height) / 2),
                                           withAttributes: [.font: besideFont, .foregroundColor: primary])
             }
             return true

@@ -236,12 +236,14 @@ private struct TrainPreview: View {
     /// The motion carried from frame to frame (a class, so advancing it does not invalidate the view).
     final class PreviewClock {
         var motion = TrainMotion()
+        var fit = TrainFit()
         var last: Date?
 
         func advance(to date: Date, target: Double, train: TrainSettings) -> TrainMotion {
             let dt = last.map { min(TrainMotion.maxFrameTime, max(0, date.timeIntervalSince($0))) } ?? 0
             last = date
             motion.advance(by: dt, target: target, settings: train)
+            fit.advance(by: dt)
             return motion
         }
     }
@@ -250,9 +252,13 @@ private struct TrainPreview: View {
         let train = settings.train
         let value = train.metric.value(in: store.snapshot)
         let target = train.currentRules.speed(for: value)
-        let fps = TrainMotion.framesPerSecond(speed: max(target, clock.motion.speed), topSpeed: train.currentRules.topSpeed)
-        TimelineView(.animation(minimumInterval: 1 / fps, paused: target <= 0 && clock.motion.speed <= 0)) { context in
+        let running = TrainMotion.framesPerSecond(speed: max(target, clock.motion.speed), topSpeed: train.currentRules.topSpeed)
+        let settled = aimFit(train, value: value)
+        let fps = settled ? running : max(running, TrainFit.fps)
+        TimelineView(.animation(minimumInterval: 1 / fps, paused: target <= 0 && clock.motion.speed <= 0 && settled)) { context in
             let motion = clock.advance(to: context.date, target: target, train: train)
+            // A speed shown in the car changes from frame to frame.
+            let _ = aimFit(train, value: value)
             VStack(spacing: 6) {
                 ForEach([true, false], id: \.self) { dark in
                     HStack(spacing: 8) {
@@ -270,6 +276,15 @@ private struct TrainPreview: View {
         .accessibilityLabel("열차 미리보기")
     }
 
+    /// Sizes the car for the value shown now; false while it is still changing length.
+    private func aimFit(_ train: TrainSettings, value: Double?) -> Bool {
+        let renderer = TrainPreview.renderer
+        renderer.fontSize = settings.menuBarFontSize.valuePoints
+        let text = train.valuePlacement == .inside ? TrainItem.valueText(train, value: value, speed: clock.motion.speed) : nil
+        clock.fit.aim(at: text.map(renderer.insideWidth(of:)))
+        return clock.fit.isSettled
+    }
+
     private func render(_ train: TrainSettings, motion: TrainMotion, value: Double?, dark: Bool) -> NSImage {
         let renderer = TrainPreview.renderer
         renderer.fontSize = settings.menuBarFontSize.valuePoints
@@ -277,7 +292,8 @@ private struct TrainPreview: View {
         let frame = TrainRenderer.Frame(distance: (motion.distance * scale).rounded() / scale, speed: motion.speed,
                                         topSpeed: train.currentRules.topSpeed,
                                         text: TrainItem.valueText(train, value: value, speed: motion.speed),
-                                        minText: TrainItem.valueTemplate(train),
+                                        widestText: TrainItem.widestText(train),
+                                        valueWidth: clock.fit.width.map { ($0 * scale).rounded() / scale },
                                         accent: train.metric.accent)
         let image = renderer.image(train, frame: frame, dark: dark)
         guard image.isTemplate else { return image }

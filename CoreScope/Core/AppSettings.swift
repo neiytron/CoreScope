@@ -66,7 +66,7 @@ final class AppSettings {
             save("temperatureUnit", temperatureUnit.rawValue)
         }
     }
-    /// Menu bar only: no Dock icon and no app switcher entry; the main window opens from the menu bar item.
+    /// Menu bar only while no window is open: the Dock icon and the app switcher entry come and go with the windows.
     var hideFromDock: Bool { didSet { save("hideFromDock", hideFromDock) } }
     var showMainWindowAtLaunch: Bool { didSet { save("showMainWindowAtLaunch", showMainWindowAtLaunch) } }
     var menuBarItems: [MenuBarItemConfig] { didSet { saveItems() } }
