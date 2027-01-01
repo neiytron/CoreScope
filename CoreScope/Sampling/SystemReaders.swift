@@ -213,9 +213,7 @@ final class ClockReader {
             info.clusters.first { $0.kind == kind }?.frequenciesMHz ?? []
         }
         func kind(of channel: String) -> CoreKind? {
-            if channel.hasPrefix("ECPU") { return .efficiency }
-            if channel.hasPrefix("PCPU") { return .performance }
-            return nil
+            info.clusters.first { $0.channelPrefix.map(channel.hasPrefix) == true }?.kind
         }
 
         for ch in delta.channels {
@@ -224,7 +222,7 @@ final class ClockReader {
                 guard let k = kind(of: ch.name) else { continue }
                 coreChannels[k, default: []].append((ch.name, ClockReader.frequency(states: ch.states, table: table(for: k))))
             case ("CPU Stats", "CPU Complex Performance States"):
-                // "ECPM"/"PCPM" are the clusters' memory/uncore domains, not cores.
+                // "ECPM"/"MCPM0"/"PCPM" are the clusters' memory/uncore domains, not cores.
                 guard let k = kind(of: ch.name), !ch.name.hasSuffix("CPM") else { continue }
                 clusterChannels[k, default: []].append(ClockReader.frequency(states: ch.states, table: table(for: k)))
             case ("GPU Stats", "GPU Performance States") where ch.name == "GPUPH":

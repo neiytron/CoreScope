@@ -203,16 +203,16 @@ struct SystemInfoPage: View {
                 LabeledContent("아키텍처", value: info.architecture)
                 LabeledContent("코어 / 스레드", value: "\(info.physicalCPUs) / \(info.logicalCPUs)")
                 ForEach(clusters) { cluster in
-                    LabeledContent(clusterTitle(cluster.kind),
+                    LabeledContent(clusterName(cluster, in: clusters),
                                    value: String(localized: "\(cluster.coreIDs.count)개 · \(Fmt.frequency(cluster.minMHz)) – \(Fmt.frequency(cluster.maxMHz)) · \(cluster.frequenciesMHz.count)단계"))
                 }
                 LabeledContent("캐시 라인", value: "\(info.cacheLineSize) B")
             }
             Section("캐시") {
                 ForEach(clusters) { cluster in
-                    LabeledContent("\(clusterTitle(cluster.kind)) L1 명령 / 데이터",
+                    LabeledContent("\(clusterName(cluster, in: clusters)) L1 명령 / 데이터",
                                    value: String(localized: "\(cacheString(cluster.l1iBytes)) / \(cacheString(cluster.l1dBytes)) (코어당)"))
-                    LabeledContent("\(clusterTitle(cluster.kind)) L2 (공유)", value: cacheString(cluster.l2Bytes))
+                    LabeledContent("\(clusterName(cluster, in: clusters)) L2 (공유)", value: cacheString(cluster.l2Bytes))
                 }
             }
             Section("명령어 세트 확장 (\(info.isaFeatures.count)개)") {
@@ -284,7 +284,7 @@ struct SystemInfoPage: View {
             String(localized: "프로세서: \(info.chipName) · \(info.architecture) · \(info.physicalCPUs)코어"),
         ]
         for c in orderedClusters(info.clusters) {
-            lines.append(String(localized: "  \(clusterTitle(c.kind)): \(c.coreIDs.count)개 · \(Fmt.frequency(c.minMHz)) – \(Fmt.frequency(c.maxMHz)) · L2 \(cacheString(c.l2Bytes))"))
+            lines.append(String(localized: "  \(clusterName(c, in: info.clusters)): \(c.coreIDs.count)개 · \(Fmt.frequency(c.minMHz)) – \(Fmt.frequency(c.maxMHz)) · L2 \(cacheString(c.l2Bytes))"))
         }
         lines.append("GPU: \(info.gpuName ?? "-") · \(info.gpuCoreCount.map { String(localized: "\($0)코어") } ?? "-")")
         lines.append(String(localized: "메모리: \(Fmt.bytes(info.physicalMemory, decimals: 0)) \(info.memoryType ?? "")"))

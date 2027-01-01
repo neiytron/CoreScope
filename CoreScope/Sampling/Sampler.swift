@@ -132,7 +132,7 @@ final class Sampler {
         let full = detailMode || tickCount % 5 == 1
         let (smcSensors, fans) = smc.read(full: full, pinned: pinnedSMCKeys)
         mark("smc")
-        let smcHasCPUTemps = smcSensors.contains { $0.kind == .temperature && [.cpuPerformance, .cpuEfficiency, .cpu].contains($0.group) }
+        let smcHasCPUTemps = smcSensors.contains { $0.kind == .temperature && SensorGroup.cpuGroups.contains($0.group) }
         if full || !smcHasCPUTemps || lastHID.isEmpty { lastHID = hid.read() }
         let hidSensors = lastHID
         mark("hid")
@@ -141,14 +141,13 @@ final class Sampler {
         func temps(_ group: SensorGroup, from sensors: [SensorReading]) -> [Double] {
             sensors.filter { $0.kind == .temperature && $0.group == group }.map(\.value)
         }
-        var pTemps = temps(.cpuPerformance, from: smcSensors)
-        var eTemps = temps(.cpuEfficiency, from: smcSensors)
-        let genericCPU = temps(.cpu, from: smcSensors)
-        if pTemps.isEmpty && eTemps.isEmpty && genericCPU.isEmpty {
-            pTemps = temps(.cpuPerformance, from: hidSensors)
-            eTemps = temps(.cpuEfficiency, from: hidSensors)
-        }
-        let cpuTemps = pTemps + eTemps + genericCPU
+        let cpuSource = smcHasCPUTemps ? smcSensors : hidSensors
+        let kindTemps: [CoreKind: [Double]] = [
+            .superCore: temps(.cpuSuper, from: cpuSource),
+            .performance: temps(.cpuPerformance, from: cpuSource),
+            .efficiency: temps(.cpuEfficiency, from: cpuSource),
+        ]
+        let cpuTemps = kindTemps.values.flatMap { $0 } + temps(.cpu, from: smcSensors)
         var gpuTemps = temps(.gpu, from: smcSensors)
         if gpuTemps.isEmpty { gpuTemps = temps(.gpu, from: hidSensors) }
 
@@ -199,7 +198,18 @@ final class Sampler {
             power.package = hp.package
             power.components = hp.components.map { PowerComponent(name: $0.key, watts: $0.value) }
                 .sorted { $0.watts > $1.watts }
-            for name in ["ECPU", "PCPU"] { if let w = hp.components[name] { power.clusters[name] = w } }
+            for cluster in info.clusters {
+                if let w = cluster.energyChannel.flatMap({ hp.components[$0] }) { power.clusters[cluster.id] = w }
+            }
+            for kind in info.coreKinds {
+                let clusters = info.clusters.filter { $0.kind == kind }
+                let watts = clusters.compactMap { power.clusters[$0.id] }
+                if watts.count == clusters.count {
+                    power.coreKinds[kind] = watts.reduce(0, +)
+                } else if let w = clusters.first?.channelPrefix.flatMap({ hp.components[$0] }) {
+                    power.coreKinds[kind] = w // one channel for the whole tier
+                }
+            }
         }
         cpuSample.power = power.cpu
 
@@ -210,19 +220,18 @@ final class Sampler {
             let sameKind = info.clusters.filter { $0.kind == cluster.kind }.count
             var sample = ClusterSample(id: cluster.id, kind: cluster.kind, name: cluster.name, usage: usage,
                                        frequency: clock?.clusters[cluster.id])
-            // Per-cluster temperature/power are only attributable when the chip has one cluster of that kind.
-            if sameKind == 1 {
-                let t = cluster.kind == .performance ? pTemps : cluster.kind == .efficiency ? eTemps : []
+            sample.power = power.clusters[cluster.id]
+            // Per-cluster temperatures are only attributable when the chip has one cluster of that kind.
+            if sameKind == 1, let t = kindTemps[cluster.kind] {
                 sample.temperatureAvg = Sampler.mean(t)
                 sample.temperatureMax = t.max()
-                sample.power = power.clusters[cluster.kind == .performance ? "PCPU" : "ECPU"]
             }
             cpuSample.clusters.append(sample)
             m[MetricKey.clusterUsage(cluster.id)] = usage * 100
             if let mhz = sample.frequency?.mhz { m[MetricKey.clusterFreq(cluster.id)] = mhz }
             if let w = sample.power { m[MetricKey.clusterPower(cluster.id)] = w }
-            if let t = sample.temperatureAvg { m[MetricKey.clusterTemp(cluster.id)] = t }
         }
+        for (kind, values) in kindTemps { if let t = Sampler.mean(values) { m[MetricKey.kindTemp(kind)] = t } }
         s.cpu = cpuSample
         m[MetricKey.cpuTotal] = cpuSample.total.total * 100
         m[MetricKey.cpuUser] = cpuSample.total.user * 100

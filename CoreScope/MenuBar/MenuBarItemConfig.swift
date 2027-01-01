@@ -1,7 +1,7 @@
 import Foundation
 
 enum MenuBarMetric: String, Codable, CaseIterable, Identifiable {
-    case cpuUsage, cpuCores, cpuTemp, cpuTempMax, cpuPower, cpuFreqP, cpuFreqE
+    case cpuUsage, cpuCores, cpuTemp, cpuTempMax, cpuPower, cpuFreqS, cpuFreqP, cpuFreqE
     case gpuUsage, gpuTemp, gpuPower, gpuFreq
     case memoryUsage, memoryUsed, memoryPressure, swapUsed
     case systemPower, packagePower, fanSpeed
@@ -11,6 +11,21 @@ enum MenuBarMetric: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The kind of cores a cluster clock belongs to.
+    var coreKind: CoreKind? {
+        switch self {
+        case .cpuFreqS: return .superCore
+        case .cpuFreqP: return .performance
+        case .cpuFreqE: return .efficiency
+        default: return nil
+        }
+    }
+
+    /// Metrics this Mac can show: no clocks of cores its chip does not have.
+    static func available(on info: StaticSystemInfo) -> [MenuBarMetric] {
+        allCases.filter { $0.coreKind.map(info.coreKinds.contains) ?? true }
+    }
+
     var title: String {
         switch self {
         case .cpuUsage: return String(localized: "CPU 사용률")
@@ -18,6 +33,7 @@ enum MenuBarMetric: String, Codable, CaseIterable, Identifiable {
         case .cpuTemp: return String(localized: "CPU 온도 (평균)")
         case .cpuTempMax: return String(localized: "CPU 온도 (최고)")
         case .cpuPower: return String(localized: "CPU 전력")
+        case .cpuFreqS: return String(localized: "S-클러스터 클럭")
         case .cpuFreqP: return String(localized: "P-클러스터 클럭")
         case .cpuFreqE: return String(localized: "E-클러스터 클럭")
         case .gpuUsage: return String(localized: "GPU 사용률")
@@ -44,7 +60,7 @@ enum MenuBarMetric: String, Codable, CaseIterable, Identifiable {
 
     var category: String {
         switch self {
-        case .cpuUsage, .cpuCores, .cpuTemp, .cpuTempMax, .cpuPower, .cpuFreqP, .cpuFreqE: return "CPU"
+        case .cpuUsage, .cpuCores, .cpuTemp, .cpuTempMax, .cpuPower, .cpuFreqS, .cpuFreqP, .cpuFreqE: return "CPU"
         case .gpuUsage, .gpuTemp, .gpuPower, .gpuFreq: return "GPU"
         case .memoryUsage, .memoryUsed, .memoryPressure, .swapUsed: return String(localized: "메모리")
         case .systemPower, .packagePower, .fanSpeed, .battery, .sensor: return String(localized: "전력 · 센서")
@@ -62,6 +78,7 @@ enum MenuBarMetric: String, Codable, CaseIterable, Identifiable {
         case .cpuUsage, .cpuCores, .cpuPower: return "CPU"
         case .cpuTemp: return "TEMP"
         case .cpuTempMax: return "TMAX"
+        case .cpuFreqS: return "S-CPU"
         case .cpuFreqP: return "P-CPU"
         case .cpuFreqE: return "E-CPU"
         case .gpuUsage, .gpuTemp, .gpuPower, .gpuFreq: return "GPU"
@@ -79,7 +96,7 @@ enum MenuBarMetric: String, Codable, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .cpuUsage, .cpuCores, .cpuFreqP, .cpuFreqE: return "cpu"
+        case .cpuUsage, .cpuCores, .cpuFreqS, .cpuFreqP, .cpuFreqE: return "cpu"
         case .cpuTemp, .cpuTempMax, .gpuTemp, .sensor: return "thermometer.medium"
         case .cpuPower, .gpuPower, .systemPower, .packagePower: return "bolt.fill"
         case .gpuUsage, .gpuFreq: return "square.stack.3d.up.fill"

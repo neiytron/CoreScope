@@ -30,6 +30,9 @@ struct StaticSystemInfo: Sendable {
     var displays: [DisplayInfo] = []
     var isAppleSilicon = false
 
+    /// Core kinds this chip has, fastest first.
+    var coreKinds: [CoreKind] { CoreKind.displayOrder.filter { kind in clusters.contains { $0.kind == kind } } }
+
     func cluster(for coreID: Int) -> ClusterTopology? { clusters.first { $0.coreIDs.contains(coreID) } }
 }
 
@@ -111,8 +114,54 @@ enum SystemInfoProvider {
 
     private struct DTCPU {
         let logicalID: Int
-        let kind: CoreKind
+        /// The device tree's "cluster-type": "P", "M" or "E".
+        let type: Character
         let clusterID: Int
+
+        var kind: CoreKind {
+            switch type {
+            case "P": return SystemInfoProvider.hasSuperCores ? .superCore : .performance
+            case "M": return .performance
+            case "E": return .efficiency
+            default: return .other
+            }
+        }
+    }
+
+    private struct DVFSTables {
+        var e: [Double] = []
+        var p: [Double] = []
+        /// "M" clusters, by cluster id.
+        var m: [Int: [Double]] = [:]
+        var gpu: [Double] = []
+
+        func cpu(_ type: Character, clusterID: Int) -> [Double] {
+            switch type {
+            case "P": return p
+            case "M": return m[clusterID] ?? m.min { $0.key < $1.key }?.value ?? []
+            case "E": return e
+            default: return []
+            }
+        }
+    }
+
+    /// M5 family chips call their fastest tier "Super". The hardware still labels it "P", and the Performance tier
+    /// beside it on the Pro and Max is "M", so the letter alone does not name the kind. macOS versions that predate
+    /// the name are recognized by the "M" clusters.
+    static let hasSuperCores: Bool = {
+        let levels = max(0, sysctlInt("hw.nperflevels") ?? 0)
+        return (0..<levels).contains { sysctlString("hw.perflevel\($0).name")?.hasPrefix("Super") == true }
+            || hasMClusters
+    }()
+
+    /// Pro and Max chips of the M5 family: Performance clusters of type "M" beside the Super cluster.
+    static let hasMClusters = deviceTreeCPUs().contains { $0.type == "M" }
+
+    /// Kind of `hw.perflevel<level>` (level 0 is the fastest).
+    private static func perfLevelKind(_ level: Int) -> CoreKind {
+        let name = sysctlString("hw.perflevel\(level).name") ?? ""
+        if name.hasPrefix("Super") || (level == 0 && hasSuperCores) { return .superCore }
+        return name.hasPrefix("Perf") ? .performance : name.hasPrefix("Eff") ? .efficiency : .other
     }
 
     private static func deviceTreeCPUs() -> [DTCPU] {
@@ -129,37 +178,31 @@ enum SystemInfoProvider {
             guard IORegistryEntryCreateCFProperties(entry, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS,
                   let dict = props?.takeRetainedValue() as? [String: Any] else { continue }
             guard let logical = (dict["logical-cpu-id"] as? NSNumber)?.intValue else { continue }
-            var kind = CoreKind.other
-            if let data = dict["cluster-type"] as? Data, let first = data.first {
-                switch UnicodeScalar(first) {
-                case "P": kind = .performance
-                case "E": kind = .efficiency
-                default: kind = .other
-                }
-            }
+            let type = (dict["cluster-type"] as? Data)?.first.map { Character(UnicodeScalar($0)) } ?? "?"
             var clusterID = 0
             if let data = dict["cluster-id"] as? Data, data.count >= 4 {
                 clusterID = Int(data.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) })
             } else if let n = dict["cluster-id"] as? NSNumber {
                 clusterID = n.intValue
             }
-            result.append(DTCPU(logicalID: logical, kind: kind, clusterID: clusterID))
+            result.append(DTCPU(logicalID: logical, type: type, clusterID: clusterID))
         }
         return result.sorted { $0.logicalID < $1.logicalID }
     }
 
-    private static func topology(logicalCount: Int, tables: (e: [Double], p: [Double], gpu: [Double])) -> ([CoreTopology], [ClusterTopology]) {
+    private static func topology(logicalCount: Int, tables: DVFSTables) -> ([CoreTopology], [ClusterTopology]) {
         var dt = deviceTreeCPUs()
         if dt.isEmpty {
-            // Fallback: hw.perflevel* (Apple Silicon numbers efficiency cores first).
+            // Fallback: hw.perflevel* (Apple Silicon numbers the slower cores first).
             let levels = sysctlInt("hw.nperflevels") ?? 1
             if levels >= 2 {
-                let p = sysctlInt("hw.perflevel0.logicalcpu") ?? 0
-                let e = sysctlInt("hw.perflevel1.logicalcpu") ?? 0
-                dt = (0..<e).map { DTCPU(logicalID: $0, kind: .efficiency, clusterID: 0) }
-                    + (0..<p).map { DTCPU(logicalID: e + $0, kind: .performance, clusterID: 1) }
+                let fast = sysctlInt("hw.perflevel0.logicalcpu") ?? 0
+                let slow = sysctlInt("hw.perflevel1.logicalcpu") ?? 0
+                let slowType: Character = perfLevelKind(1) == .performance ? "M" : "E"
+                dt = (0..<slow).map { DTCPU(logicalID: $0, type: slowType, clusterID: 0) }
+                    + (0..<fast).map { DTCPU(logicalID: slow + $0, type: "P", clusterID: 1) }
             } else {
-                dt = (0..<logicalCount).map { DTCPU(logicalID: $0, kind: .other, clusterID: 0) }
+                dt = (0..<logicalCount).map { DTCPU(logicalID: $0, type: "?", clusterID: 0) }
             }
         }
         let cores = dt.map { CoreTopology(id: $0.logicalID, kind: $0.kind, clusterID: $0.clusterID) }
@@ -168,8 +211,7 @@ enum SystemInfoProvider {
         var caches: [CoreKind: (Int?, Int?, Int?)] = [:]
         let levels = sysctlInt("hw.nperflevels") ?? 0
         for level in 0..<max(levels, 0) {
-            let name = sysctlString("hw.perflevel\(level).name") ?? ""
-            let kind: CoreKind = name.hasPrefix("Perf") ? .performance : name.hasPrefix("Eff") ? .efficiency : .other
+            let kind = perfLevelKind(level)
             caches[kind] = (sysctlInt("hw.perflevel\(level).l1icachesize"),
                             sysctlInt("hw.perflevel\(level).l1dcachesize"),
                             sysctlInt("hw.perflevel\(level).l2cachesize"))
@@ -179,14 +221,18 @@ enum SystemInfoProvider {
         }
 
         var clusters: [ClusterTopology] = []
-        for kind in [CoreKind.efficiency, .performance, .other] {
+        for kind in CoreKind.displayOrder.reversed() {
             let ids = Set(cores.filter { $0.kind == kind }.map(\.clusterID)).sorted()
+            let type = dt.first { $0.kind == kind }?.type ?? "?"
+            let prefix = kind == .other ? nil : "\(type)CPU"
             for (index, clusterID) in ids.enumerated() {
                 let members = cores.filter { $0.kind == kind && $0.clusterID == clusterID }.map(\.id)
-                let table: [Double] = kind == .efficiency ? tables.e : kind == .performance ? tables.p : []
+                // "M" clusters have a channel each ("MCPU0", "MCPU1"); "PCPU" and "ECPU" cover the whole tier.
+                let energy = type == "M" ? prefix.map { "\($0)\(index)" } : ids.count == 1 ? prefix : nil
                 let cache = caches[kind] ?? caches[.other] ?? (nil, nil, nil)
                 clusters.append(ClusterTopology(id: "\(kind.letter)\(index)", kind: kind, clusterID: clusterID,
-                                                coreIDs: members, frequenciesMHz: table,
+                                                coreIDs: members, channelPrefix: prefix, energyChannel: energy,
+                                                frequenciesMHz: tables.cpu(type, clusterID: clusterID),
                                                 l1iBytes: cache.0, l1dBytes: cache.1, l2Bytes: cache.2))
             }
         }
@@ -195,10 +241,10 @@ enum SystemInfoProvider {
 
     // MARK: DVFS tables (pmgr voltage-states)
 
-    private static func dvfsTables() -> (e: [Double], p: [Double], gpu: [Double]) {
+    private static func dvfsTables() -> DVFSTables {
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("AppleARMIODevice"), &iterator) == KERN_SUCCESS else {
-            return ([], [], [])
+            return DVFSTables()
         }
         defer { IOObjectRelease(iterator) }
         while case let entry = IOIteratorNext(iterator), entry != 0 {
@@ -221,11 +267,23 @@ enum SystemInfoProvider {
                 }
                 return []
             }
-            return (table(["voltage-states1-sram", "voltage-states1"]),
-                    table(["voltage-states5-sram", "voltage-states5"]),
-                    table(["voltage-states9", "voltage-states9-sram"]))
+            var tables = DVFSTables(e: table(["voltage-states1-sram", "voltage-states1"]),
+                                    p: table(["voltage-states5-sram", "voltage-states5"]),
+                                    gpu: table(["voltage-states9", "voltage-states9-sram"]))
+            // "acc-clusters" holds 8 bytes per cluster: the number of its voltage-states table, then the cluster id.
+            let mClusters = Set(deviceTreeCPUs().filter { $0.type == "M" }.map(\.clusterID))
+            if !mClusters.isEmpty,
+               let data = IORegistryEntryCreateCFProperty(entry, "acc-clusters" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? Data {
+                let bytes = [UInt8](data)
+                for offset in stride(from: 0, to: bytes.count - 7, by: 8) where mClusters.contains(Int(bytes[offset + 1])) {
+                    let states = table(["voltage-states\(bytes[offset])-sram", "voltage-states\(bytes[offset])"])
+                    if !states.isEmpty { tables.m[Int(bytes[offset + 1])] = states }
+                }
+            }
+            return tables
         }
-        return ([], [], [])
+        return DVFSTables()
     }
 
     // MARK: GPU

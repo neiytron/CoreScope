@@ -54,6 +54,15 @@ enum SMCDecoder {
 /// Names and groups for SMC keys. Unknown keys keep their raw 4-character code so nothing is mislabeled.
 enum SensorCatalog {
     static func temperature(_ key: String, chip: String) -> (SensorGroup, String) {
+        // M5 Pro/Max, measured on an M5 Max by loading one kind of core at a time: "Tp0" follows the Super cores (three
+        // keys per core) and "Tm", the memory on other chips, the Performance cores. "Tp1" follows both about equally;
+        // "Tm0y" and "Tm2T" sit by the Super cores without belonging to one.
+        if chip.contains("M5"), SystemInfoProvider.hasMClusters {
+            if key.hasPrefix("Tp0") { return (.cpuSuper, String(localized: "슈퍼 코어 영역")) }
+            if key == "Tm0y" || key == "Tm2T" { return (.cpu, "CPU") }
+            if key.hasPrefix("Tm") { return (.cpuPerformance, String(localized: "성능 코어 영역")) }
+            if key.hasPrefix("Tp") { return (.cpu, "CPU") }
+        }
         switch key {
         case "TPDX": return (.pmu, String(localized: "PMU 다이 (최고)"))
         case "TRDX": return (.pmu, String(localized: "PMU2 다이 (최고)"))
@@ -76,7 +85,10 @@ enum SensorCatalog {
         }
         if key.hasPrefix("TPD") { return (.pmu, String(localized: "PMU 다이")) }
         if key.hasPrefix("TRD") { return (.pmu, String(localized: "PMU2 다이")) }
-        if key.hasPrefix("Tp") { return (.cpuPerformance, String(localized: "성능 코어 영역")) }
+        if key.hasPrefix("Tp") {
+            return SystemInfoProvider.hasSuperCores ? (.cpuSuper, String(localized: "슈퍼 코어 영역"))
+                : (.cpuPerformance, String(localized: "성능 코어 영역"))
+        }
         if key.hasPrefix("Te") { return (.cpuEfficiency, String(localized: "효율 코어 영역")) }
         if key.hasPrefix("Tg") { return (.gpu, String(localized: "GPU 영역")) }
         if key.hasPrefix("Ts") { return (.soc, String(localized: "SoC 영역")) }
@@ -121,7 +133,7 @@ enum SensorCatalog {
 
     static func hid(_ name: String) -> (SensorGroup, String) {
         let lower = name.lowercased()
-        if lower.hasPrefix("pacc") { return (.cpuPerformance, name) }
+        if lower.hasPrefix("pacc") { return (SystemInfoProvider.hasSuperCores ? .cpuSuper : .cpuPerformance, name) }
         if lower.hasPrefix("eacc") { return (.cpuEfficiency, name) }
         if lower.hasPrefix("gpu") { return (.gpu, name) }
         if lower.hasPrefix("soc") || lower.hasPrefix("ane") || lower.hasPrefix("isp") { return (.soc, name) }
@@ -163,7 +175,7 @@ final class SMCSensorReader {
     /// Keys needed every tick: CPU/GPU temperatures (averages, maxima) and system power.
     private func isCore(_ entry: Entry) -> Bool {
         if entry.kind == .temperature {
-            return [.cpuPerformance, .cpuEfficiency, .cpu, .gpu].contains(entry.group)
+            return entry.group == .gpu || SensorGroup.cpuGroups.contains(entry.group)
         }
         return ["PSTR", "PDTR", "PPBR"].contains(entry.key)
     }

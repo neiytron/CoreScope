@@ -17,8 +17,6 @@ struct OverviewPage: View {
     }
 
     private func lanes(_ s: Snapshot) -> [LaneSpec] {
-        let p = s.cpu.clusters.first { $0.kind == .performance }
-        let e = s.cpu.clusters.first { $0.kind == .efficiency }
         var thermal = [LaneNote(label: String(localized: "CPU 최고"), value: Fmt.temperature(s.cpu.temperatureMax), template: "100°C")]
         if let fan = s.fans.first {
             thermal.append(LaneNote(label: String(localized: "팬"), value: Fmt.rpm(fan.rpm), template: "0,000 RPM"))
@@ -34,8 +32,10 @@ struct OverviewPage: View {
                 SeriesSpec(key: MetricKey.cpuUser, name: String(localized: "사용자"), color: MetricColor.cpu.color, peak: true),
                 SeriesSpec(key: MetricKey.cpuSystem, name: String(localized: "시스템"), color: MetricColor.cpuSystem.color, peak: true),
             ], stacked: true, yRange: 0...100, axis: .percent, value: { Fmt.percentValue($0) }, destination: .cpu,
-                     notes: [LaneNote(label: String(localized: "성능 코어"), value: Fmt.frequency(p?.frequency?.mhz), template: "0.00 GHz"),
-                             LaneNote(label: String(localized: "효율 코어"), value: Fmt.frequency(e?.frequency?.mhz), template: "0.00 GHz")]),
+                     notes: store.info.coreKinds.filter { $0 != .other }.map { kind in
+                         LaneNote(label: clusterTitle(kind), value: Fmt.frequency(s.cpu.clusters.first { $0.kind == kind }?.frequency?.mhz),
+                                  template: "0.00 GHz")
+                     }),
             LaneSpec(id: "gpu", title: "GPU", series: [
                 SeriesSpec(key: MetricKey.gpuUtil, name: String(localized: "장치"), color: MetricColor.gpu.color, peak: true),
             ], yRange: 0...100, axis: .percent, value: { Fmt.percentValue($0) }, destination: .gpu,

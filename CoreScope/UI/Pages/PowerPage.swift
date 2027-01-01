@@ -31,7 +31,7 @@ struct PowerPage: View {
 
             VStack(alignment: .leading, spacing: Space.group) {
                 SectionHeader(String(localized: "SoC 구성 요소"))
-                SoCBreakdown(power: p)
+                SoCBreakdown(power: p, kinds: store.info.coreKinds.filter { $0 != .other })
                 if !p.source.isAvailable {
                     HelperNotice(message: String(localized: "권한 헬퍼 필요"))
                 }
@@ -115,9 +115,11 @@ struct PowerPage: View {
 /// Bars show each part's share of the package.
 private struct SoCBreakdown: View {
     let power: PowerSample
+    /// Core kinds of the chip, fastest first.
+    let kinds: [CoreKind]
 
     /// Component names already shown here; the Energy Model section lists only when it adds detail.
-    static let summarized: Set<String> = ["CPU Energy", "GPU Energy", "ANE", "DRAM", "ECPU", "PCPU"]
+    static let summarized: Set<String> = ["CPU Energy", "GPU Energy", "ANE", "DRAM", "ECPU", "PCPU", "MCPU0", "MCPU1"]
 
     private struct Line: Identifiable {
         var id: String { name }
@@ -163,10 +165,8 @@ private struct SoCBreakdown: View {
         ]
         // With the helper connected these rows stay put; a sample without the Energy Model read shows "–" in them.
         let helper = power.source.isAvailable
-        for (key, title) in [("PCPU", String(localized: "성능 코어")), ("ECPU", String(localized: "효율 코어"))] {
-            if helper || power.clusters[key] != nil {
-                lines.append(Line(name: title, watts: power.clusters[key], level: 2))
-            }
+        for kind in kinds where helper || power.coreKinds[kind] != nil {
+            lines.append(Line(name: clusterTitle(kind), watts: power.coreKinds[kind], level: 2))
         }
         lines += [
             Line(name: "GPU", watts: power.gpu, level: 1, color: MetricColor.gpu.color),
@@ -183,16 +183,26 @@ private struct ComponentList: View {
     let names: [String]
     let components: [PowerComponent]
 
+    /// The kind behind the hardware's "P" channels.
+    private static let fastest: CoreKind = SystemInfoProvider.hasSuperCores ? .superCore : .performance
+
     private static let names: [String: String] = [
         "CPU Energy": String(localized: "CPU 전체"), "ECPU": String(localized: "효율 코어"),
-        "PCPU": String(localized: "성능 코어"), "ECPM": String(localized: "효율 코어 공용부"),
-        "PCPM": String(localized: "성능 코어 공용부"), "GPU Energy": "GPU", "GPU": "GPU (PMP)", "GPU SRAM": "GPU SRAM",
+        "PCPU": clusterTitle(fastest), "ECPM": String(localized: "효율 코어 공용부"),
+        "PCPM": fastest == .superCore ? String(localized: "슈퍼 코어 공용부") : String(localized: "성능 코어 공용부"),
+        "MCPU0": "\(clusterTitle(.performance)) 1", "MCPU1": "\(clusterTitle(.performance)) 2",
+        "MCPM0": "\(String(localized: "성능 코어 공용부")) 1", "MCPM1": "\(String(localized: "성능 코어 공용부")) 2", "GPU Energy": "GPU", "GPU": "GPU (PMP)", "GPU SRAM": "GPU SRAM",
         "ANE": String(localized: "뉴럴 엔진"), "DRAM": "DRAM", "DISP": String(localized: "디스플레이 엔진"),
         "DISPEXT": String(localized: "외부 디스플레이 엔진"), "ISP": String(localized: "이미지 신호 처리기"),
         "AVE": String(localized: "비디오 인코더"), "VDEC": String(localized: "비디오 디코더"),
         "AMCC": String(localized: "메모리 컨트롤러"), "DCS": String(localized: "DRAM 컨트롤러"),
         "SOC_AON": String(localized: "SoC 상시 전원부"), "SOC_REST": String(localized: "SoC 기타"),
     ]
+
+    /// M5 chips number the channels of their first die ("AMCC0", "DRAM0").
+    private static func title(_ channel: String) -> String {
+        names[channel] ?? (channel.hasSuffix("0") ? names[String(channel.dropLast())] : nil) ?? channel
+    }
 
     var body: some View {
         let watts = Dictionary(components.map { ($0.name, $0.watts) }, uniquingKeysWith: { a, _ in a })
@@ -208,7 +218,7 @@ private struct ComponentList: View {
             .foregroundStyle(.secondary)
             ForEach(names.prefix(24), id: \.self) { name in
                 GridRow {
-                    Text(ComponentList.names[name] ?? name).lineLimit(1)
+                    Text(ComponentList.title(name)).lineLimit(1)
                     Text(name).font(.callout.monospaced()).foregroundStyle(.secondary)
                     ReservedText(Fmt.watts(watts[name]), template: "00.00 W").monospacedDigit()
                     MeterBar(fraction: (watts[name] ?? 0) / top, color: MetricColor.total.color, height: 5)

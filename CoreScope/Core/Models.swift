@@ -3,10 +3,16 @@ import Foundation
 // MARK: - Topology (static)
 
 enum CoreKind: String, Codable, Hashable, Sendable {
+    /// The fastest tier of the M5 family ("Super"); chips without it lead with `performance`.
+    case superCore = "super"
     case performance, efficiency, other
+
+    /// Fastest first: the order used everywhere.
+    static let displayOrder: [CoreKind] = [.superCore, .performance, .efficiency, .other]
 
     var letter: String {
         switch self {
+        case .superCore: return "S"
         case .performance: return "P"
         case .efficiency: return "E"
         case .other: return "C"
@@ -15,6 +21,7 @@ enum CoreKind: String, Codable, Hashable, Sendable {
 
     var displayName: String {
         switch self {
+        case .superCore: return String(localized: "슈퍼(S) 코어")
         case .performance: return String(localized: "성능(P) 코어")
         case .efficiency: return String(localized: "효율(E) 코어")
         case .other: return String(localized: "코어")
@@ -29,10 +36,15 @@ struct CoreTopology: Identifiable, Hashable, Sendable {
 }
 
 struct ClusterTopology: Identifiable, Hashable, Sendable {
-    let id: String       // "E0", "P0", "P1" ...
+    let id: String       // "S0", "P0", "P1", "E0" ...
     let kind: CoreKind
     let clusterID: Int
     let coreIDs: [Int]
+    /// IOReport's name for the cluster's tier: "PCPU", "MCPU" or "ECPU". Hardware letters differ from the marketing
+    /// names on chips with Super cores: there "P" is the Super tier and "M" the Performance tier.
+    var channelPrefix: String?
+    /// Energy Model channel that covers exactly this cluster; nil when its power cannot be told from its siblings'.
+    var energyChannel: String?
     /// DVFS operating points in MHz, in hardware state order.
     var frequenciesMHz: [Double]
     var l1iBytes: Int?
@@ -41,6 +53,7 @@ struct ClusterTopology: Identifiable, Hashable, Sendable {
 
     var name: String {
         switch kind {
+        case .superCore: return id == "S0" ? String(localized: "S-클러스터") : String(localized: "S-클러스터 \(String(id.dropFirst()))")
         case .performance: return id == "P0" ? String(localized: "P-클러스터") : String(localized: "P-클러스터 \(String(id.dropFirst()))")
         case .efficiency: return id == "E0" ? String(localized: "E-클러스터") : String(localized: "E-클러스터 \(String(id.dropFirst()))")
         case .other: return String(localized: "클러스터 \(id)")
@@ -168,11 +181,15 @@ enum SensorSource: String, Sendable {
 }
 
 enum SensorGroup: String, Sendable, CaseIterable {
-    case cpu, cpuPerformance, cpuEfficiency, gpu, soc, memory, storage, wireless, battery, pmu, mainboard, other
+    case cpu, cpuSuper, cpuPerformance, cpuEfficiency, gpu, soc, memory, storage, wireless, battery, pmu, mainboard, other
+
+    /// Every group that measures CPU cores.
+    static let cpuGroups: Set<SensorGroup> = [.cpu, .cpuSuper, .cpuPerformance, .cpuEfficiency]
 
     var title: String {
         switch self {
         case .cpu: return "CPU"
+        case .cpuSuper: return String(localized: "CPU 슈퍼(S) 코어 영역")
         case .cpuPerformance: return String(localized: "CPU 성능(P) 코어 영역")
         case .cpuEfficiency: return String(localized: "CPU 효율(E) 코어 영역")
         case .gpu: return "GPU"
@@ -241,7 +258,10 @@ struct PowerSample: Sendable {
     var ane: Double?
     var dram: Double?
     var package: Double?
+    /// Watts of each CPU cluster that has its own Energy Model channel, by cluster id.
     var clusters: [String: Double] = [:]
+    /// Watts of all clusters of one kind together.
+    var coreKinds: [CoreKind: Double] = [:]
     var components: [PowerComponent] = []
     var source: PowerDataSource = .unavailable
     /// CPU, cluster, ANE and DRAM figures come from Energy Model channels (the helper's ioreport mode, or a read in
@@ -370,7 +390,8 @@ enum MetricKey {
     static func clusterUsage(_ id: String) -> String { "cpu.cluster.\(id).usage" }
     static func clusterFreq(_ id: String) -> String { "cpu.cluster.\(id).freq" }
     static func clusterPower(_ id: String) -> String { "cpu.cluster.\(id).power" }
-    static func clusterTemp(_ id: String) -> String { "cpu.cluster.\(id).temp" }
+    /// All cores of one kind together: the sensors do not tell several clusters of a kind apart.
+    static func kindTemp(_ kind: CoreKind) -> String { "cpu.cluster.\(kind.letter)0.temp" }
     static let cpuTempAvg = "cpu.temp.avg"
     static let cpuTempMax = "cpu.temp.max"
     static let cpuPower = "cpu.power"

@@ -66,9 +66,13 @@ enum PageSubtitle {
             }
             return parts.joined(separator: " · ")
         case .cpu:
+            let total = info.cores.count
+            let sp = info.cores.filter { $0.kind == .superCore }.count
             let p = info.cores.filter { $0.kind == .performance }.count
             let e = info.cores.filter { $0.kind == .efficiency }.count
-            let cores = p > 0 ? String(localized: "\(info.cores.count)코어 (성능 \(p) · 효율 \(e))") : String(localized: "\(info.cores.count)코어")
+            let cores = sp > 0 && p > 0 ? String(localized: "\(total)코어 (슈퍼 \(sp) · 성능 \(p))")
+                : sp > 0 ? String(localized: "\(total)코어 (슈퍼 \(sp) · 효율 \(e))")
+                : p > 0 ? String(localized: "\(total)코어 (성능 \(p) · 효율 \(e))") : String(localized: "\(total)코어")
             return "\(info.chipName) · \(cores)"
         case .gpu:
             let cores = info.gpuCoreCount.map { String(localized: "\($0)코어") }

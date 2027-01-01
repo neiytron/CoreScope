@@ -13,9 +13,10 @@ struct MetricColor {
     var color: Color { Color(nsColor: ns) }
 
     static let neutral = MetricColor(ns: ChartStyle.dynamicInk(light: 0.7, dark: 0.7)) // supporting series
-    static let cpu = MetricColor(ns: .systemBlue)            // CPU, user time, performance cluster
+    static let cpu = MetricColor(ns: .systemBlue)            // CPU, user time, performance clusters
     static let cpuSystem = MetricColor(ns: .systemRed)       // system time (Activity Monitor convention)
     static let efficiency = MetricColor(ns: .systemTeal)     // efficiency cluster
+    static let superCore = MetricColor(ns: ChartStyle.gold)  // Super cluster (M5 family)
     static let gpu = MetricColor(ns: .systemPurple)
     static let memoryApp = MetricColor(ns: .systemGreen)
     static let memoryWired = MetricColor(ns: .systemOrange)
@@ -29,7 +30,13 @@ struct MetricColor {
     static let sent = MetricColor(ns: .systemRed)            // network out / disk write
     static let fan = MetricColor(ns: .systemGray)
 
-    static func cluster(_ kind: CoreKind) -> MetricColor { kind == .efficiency ? .efficiency : .cpu }
+    static func cluster(_ kind: CoreKind) -> MetricColor {
+        switch kind {
+        case .superCore: return .superCore
+        case .efficiency: return .efficiency
+        case .performance, .other: return .cpu
+        }
+    }
 }
 
 /// State colors (thermal, pressure, >90% usage). Never used for decoration.
@@ -133,6 +140,17 @@ enum ChartStyle {
     static func ink(light: CGFloat, dark: CGFloat) -> Color { Color(nsColor: dynamicInk(light: light, dark: dark)) }
 
     /// Black in light appearances and white in dark ones at the given opacity, doubled (up to opaque) with Increase Contrast.
+    /// Gold of the Super cores: rich on light backgrounds (about as strong there as the system teal and orange; any
+    /// darker and it turns brown), luminous on dark ones, and dark enough for 3:1 with Increase Contrast.
+    static let gold = NSColor(name: nil) { appearance in
+        switch appearance.bestMatch(from: [.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua]) {
+        case .darkAqua?: return NSColor(srgbRed: 1, green: 0.784, blue: 0.239, alpha: 1)
+        case .accessibilityHighContrastDarkAqua?: return NSColor(srgbRed: 1, green: 0.855, blue: 0.45, alpha: 1)
+        case .accessibilityHighContrastAqua?: return NSColor(srgbRed: 0.545, green: 0.353, blue: 0, alpha: 1)
+        default: return NSColor(srgbRed: 0.89, green: 0.608, blue: 0, alpha: 1)
+        }
+    }
+
     static func dynamicInk(light: CGFloat, dark: CGFloat) -> NSColor {
         NSColor(name: nil) { appearance in
             switch appearance.bestMatch(from: [.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua]) {
@@ -495,7 +513,7 @@ struct CoreLegend: View {
     var short = false
 
     var body: some View {
-        let kinds = [CoreKind.performance, .efficiency].filter { kind in cores.contains { $0.kind == kind } }
+        let kinds = CoreKind.displayOrder.filter { kind in kind != .other && cores.contains { $0.kind == kind } }
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             ForEach(kinds, id: \.self) { kind in
                 HStack(alignment: .firstTextBaseline, spacing: 5) {

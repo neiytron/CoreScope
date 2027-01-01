@@ -375,6 +375,12 @@
             "state": "translated",
             "value": "%lld段階"
           }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld단계"
+          }
         }
       }
     },
@@ -570,6 +576,66 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$lld코어 (성능 %2$lld · 효율 %3$lld)"
+          }
+        }
+      }
+    },
+    "%lld코어 (슈퍼 %lld · 성능 %lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-core (%lld S-cores · %lld P-cores)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldコア(スーパー%lld · 高性能%lld)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld코어 (슈퍼 %2$lld · 성능 %3$lld)"
+          }
+        }
+      }
+    },
+    "%lld코어 (슈퍼 %lld · 효율 %lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-core (%lld S-cores · %lld E-cores)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldコア(スーパー%lld · 高効率%lld)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld코어 (슈퍼 %2$lld · 효율 %3$lld)"
+          }
+        }
+      }
+    },
+    "(%lld개)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(%lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(%lld個)"
           }
         }
       }
@@ -899,6 +965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPUセンサー"
+          }
+        }
+      }
+    },
+    "CPU 슈퍼(S) 코어 영역": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU S-Core Zone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPUスーパー(S)コア領域"
           }
         }
       }
@@ -1821,6 +1903,54 @@
         }
       }
     },
+    "S-클러스터": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S-Cluster"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sクラスタ"
+          }
+        }
+      }
+    },
+    "S-클러스터 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S-Cluster %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sクラスタ%@"
+          }
+        }
+      }
+    },
+    "S-클러스터 클럭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S-Cluster Clock"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sクラスタのクロック"
+          }
+        }
+      }
+    },
     "SoC · 전원 관리 · 기타": {
       "localizations": {
         "en": {
@@ -2458,6 +2588,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "その他%lld段階"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 외 %lld단계"
           }
         }
       }
@@ -3286,6 +3422,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "メニューバーに%lld個追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴 막대에 %lld개 추가"
           }
         }
       }
@@ -4149,6 +4291,12 @@
             "state": "translated",
             "value": "ボリューム%lld個"
           }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "볼륨 %lld개"
+          }
         }
       }
     },
@@ -4823,6 +4971,12 @@
             "state": "translated",
             "value": "センサー%lld個"
           }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "센서 %lld개"
+          }
         }
       }
     },
@@ -4998,6 +5152,130 @@
           "stringUnit": {
             "state": "translated",
             "value": "数値"
+          }
+        }
+      }
+    },
+    "슈퍼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S-cores"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スーパー"
+          }
+        }
+      }
+    },
+    "슈퍼 %@ · 성능 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S-cores %@ · P-cores %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スーパー %@ · 高性能 %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "슈퍼 %1$@ · 성능 %2$@"
+          }
+        }
+      }
+    },
+    "슈퍼 %@ · 효율 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S-cores %@ · E-cores %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スーパー %@ · 高効率 %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "슈퍼 %1$@ · 효율 %2$@"
+          }
+        }
+      }
+    },
+    "슈퍼 코어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Super Cores"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スーパーコア"
+          }
+        }
+      }
+    },
+    "슈퍼 코어 공용부": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Super Cores (Shared)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スーパーコア共通部"
+          }
+        }
+      }
+    },
+    "슈퍼 코어 영역": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S-Core Zone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スーパーコア領域"
+          }
+        }
+      }
+    },
+    "슈퍼(S) 코어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Super (S) Cores"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スーパー(S)コア"
           }
         }
       }
@@ -6463,6 +6741,12 @@
             "state": "translated",
             "value": "インターフェイス%lld個"
           }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "인터페이스 %lld개"
+          }
         }
       }
     },
@@ -6730,6 +7014,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "電力センサー%lld個"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전력 센서 %lld개"
           }
         }
       }
@@ -7658,28 +7948,6 @@
         }
       }
     },
-    "클러스터 %lld · %lld개": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cluster %1$lld · %2$lld cores"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クラスタ%1$lld · %2$lld個"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "new",
-            "value": "클러스터 %1$lld · %2$lld개"
-          }
-        }
-      }
-    },
     "클럭": {
       "localizations": {
         "en": {
@@ -8228,6 +8496,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld個の項目を削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항목 %lld개 삭제"
           }
         }
       }

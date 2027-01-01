@@ -8,8 +8,6 @@ struct PopoverView: View {
     var body: some View {
         let s = store.snapshot
         let info = store.info
-        let p = s.cpu.clusters.first { $0.kind == .performance }
-        let e = s.cpu.clusters.first { $0.kind == .efficiency }
         let powerTop = max(10, store.sensorStats[MetricKey.powerSystem]?.max ?? 10)
         VStack(alignment: .leading, spacing: 0) {
             Text("\(info.modelName ?? info.modelIdentifier) · \(info.chipName) · 가동 \(Fmt.duration(s.cpu.uptime))")
@@ -23,7 +21,7 @@ struct PopoverView: View {
             Divider()
             group {
                 PopoverRow(page: .cpu, title: "CPU", value: Fmt.percent(s.cpu.total.total),
-                           detail: String(localized: "성능 \(Fmt.frequency(p?.frequency?.mhz)) · 효율 \(Fmt.frequency(e?.frequency?.mhz))"),
+                           detail: clocks(s.cpu, info.coreKinds),
                            key: MetricKey.cpuTotal, range: 0...100)
                 PopoverRow(page: .gpu, title: "GPU", value: Fmt.percent(s.gpu.utilization),
                            detail: "\(Fmt.frequency(s.gpu.frequency?.mhz)) · \(Fmt.power(s.gpu.power))",
@@ -88,6 +86,17 @@ struct PopoverView: View {
             .padding(.vertical, 10)
         }
         .frame(width: 340)
+    }
+
+    /// Clocks of the chip's two kinds of cores.
+    private func clocks(_ cpu: CPUSample, _ kinds: [CoreKind]) -> String {
+        func clock(_ kind: CoreKind) -> String { Fmt.frequency(cpu.clusters.first { $0.kind == kind }?.frequency?.mhz) }
+        if kinds.contains(.superCore) {
+            return kinds.contains(.performance)
+                ? String(localized: "슈퍼 \(clock(.superCore)) · 성능 \(clock(.performance))")
+                : String(localized: "슈퍼 \(clock(.superCore)) · 효율 \(clock(.efficiency))")
+        }
+        return String(localized: "성능 \(clock(.performance)) · 효율 \(clock(.efficiency))")
     }
 
     @ViewBuilder

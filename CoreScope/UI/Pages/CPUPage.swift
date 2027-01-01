@@ -1,16 +1,8 @@
 import SwiftUI
 
-/// Clusters in the order used everywhere: performance first.
+/// Clusters in the order used everywhere: fastest kind first.
 func orderedClusters(_ clusters: [ClusterTopology]) -> [ClusterTopology] {
-    clusters.sorted { rank($0.kind) < rank($1.kind) }
-}
-
-private func rank(_ kind: CoreKind) -> Int {
-    switch kind {
-    case .performance: return 0
-    case .efficiency: return 1
-    case .other: return 2
-    }
+    CoreKind.displayOrder.flatMap { kind in clusters.filter { $0.kind == kind } }
 }
 
 /// Cores grouped by cluster: clusters in `orderedClusters` order, cores by id. The CPU page, the overview and the
@@ -31,15 +23,20 @@ func clusterName(_ cluster: ClusterTopology, in clusters: [ClusterTopology]) -> 
     return "\(clusterTitle(cluster.kind)) \(index + 1)"
 }
 
-/// "성능", or "성능 2" with several clusters of one kind: legend names for narrow tiles.
+/// "성능", or "성능 2" with several clusters of one kind: legend names for narrow tiles. Three clusters and more leave
+/// room only for letters: "S", "P1", "P2".
 func clusterShortName(_ cluster: ClusterTopology, in clusters: [ClusterTopology]) -> String {
     let siblings = clusters.filter { $0.kind == cluster.kind }
-    guard siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == cluster.id }) else { return clusterShortTitle(cluster.kind) }
-    return "\(clusterShortTitle(cluster.kind)) \(index + 1)"
+    let letters = clusters.count > 2
+    guard siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == cluster.id }) else {
+        return letters ? cluster.kind.letter : clusterShortTitle(cluster.kind)
+    }
+    return letters ? "\(cluster.kind.letter)\(index + 1)" : "\(clusterShortTitle(cluster.kind)) \(index + 1)"
 }
 
 func clusterShortTitle(_ kind: CoreKind) -> String {
     switch kind {
+    case .superCore: return String(localized: "슈퍼")
     case .performance: return String(localized: "성능")
     case .efficiency: return String(localized: "효율")
     case .other: return String(localized: "코어")
@@ -48,6 +45,7 @@ func clusterShortTitle(_ kind: CoreKind) -> String {
 
 func clusterTitle(_ kind: CoreKind) -> String {
     switch kind {
+    case .superCore: return String(localized: "슈퍼 코어")
     case .performance: return String(localized: "성능 코어")
     case .efficiency: return String(localized: "효율 코어")
     case .other: return String(localized: "코어")
@@ -88,7 +86,7 @@ struct CPUPage: View {
     }
 
     private func lanes(_ clusters: [ClusterTopology]) -> [LaneSpec] {
-        let single = clusters.filter { c in clusters.filter { $0.kind == c.kind }.count == 1 }
+        let kinds = store.info.coreKinds.filter { $0 != .other }
         return [
             LaneSpec(id: "usage", title: String(localized: "CPU 사용률"), series: [
                 SeriesSpec(key: MetricKey.cpuUser, name: String(localized: "사용자"), color: MetricColor.cpu.color, peak: true),
@@ -101,24 +99,26 @@ struct CPUPage: View {
                            fill: false, dashed: clusters.first { $0.kind == c.kind }?.id != c.id, short: clusterShortName(c, in: clusters))
             }, yRange: 0...(ceil((clusters.compactMap(\.maxMHz).max() ?? 4000) / 1000) * 1000), axis: .frequency,
                      value: { Fmt.frequency($0) }, references: clusters.compactMap(\.maxMHz)),
-            // Each cluster's average sensor and the hottest CPU sensor.
-            LaneSpec(id: "temp", title: String(localized: "온도"), series: single.map {
-                SeriesSpec(key: MetricKey.clusterTemp($0.id), name: clusterTitle($0.kind), color: MetricColor.cluster($0.kind).color,
-                           fill: false, short: clusterShortTitle($0.kind))
+            // The average sensor of each kind of core and the hottest CPU sensor.
+            LaneSpec(id: "temp", title: String(localized: "온도"), series: kinds.map {
+                SeriesSpec(key: MetricKey.kindTemp($0), name: clusterTitle($0), color: MetricColor.cluster($0).color,
+                           fill: false, short: clusterShortTitle($0))
             } + [SeriesSpec(key: MetricKey.cpuTempMax, name: String(localized: "최고"), color: MetricColor.total.color, fill: false, dashed: true, peak: true)],
                      fitted: true, axis: .temperature, value: { Fmt.temperature($0) }),
-            // The CPU total is a neutral area; P/E lines are drawn over it while they are recorded.
+            // The CPU total is a neutral area; the clusters' lines are drawn over it while they are recorded.
             LaneSpec(id: "power", title: String(localized: "전력"),
                      series: [SeriesSpec(key: MetricKey.cpuPower, name: String(localized: "CPU 전체"), color: MetricColor.total.color, peak: true)]
-                        + single.map { SeriesSpec(key: MetricKey.clusterPower($0.id), name: clusterTitle($0.kind),
-                                                  color: MetricColor.cluster($0.kind).color, fill: false, short: clusterShortTitle($0.kind)) },
+                        + clusters.filter { $0.energyChannel != nil }.map { c in
+                            SeriesSpec(key: MetricKey.clusterPower(c.id), name: clusterName(c, in: clusters), color: MetricColor.cluster(c.kind).color,
+                                       fill: false, dashed: clusters.first { $0.kind == c.kind }?.id != c.id, short: clusterShortName(c, in: clusters))
+                        },
                      minYMax: 2, axis: .power, value: { Fmt.power($0) },
                      headlineKey: MetricKey.cpuPower),
         ]
     }
 }
 
-/// Performance and efficiency clusters side by side: one column per cluster, the same rows in the same order.
+/// The CPU's clusters side by side: one column per cluster, the same rows in the same order.
 struct ClusterComparison: View {
     @Environment(MonitorStore.self) private var store
     let topologies: [ClusterTopology]
@@ -362,20 +362,26 @@ private struct CoreTileLabel: View {
     }
 }
 
-/// "● 성능 코어 4개", the same heading over the cluster table's columns and the per-core rows; numbered only on chips
-/// with several clusters of one kind (Pro, Max and Ultra chips).
+/// "● 성능 코어 (4개)", the same heading over the cluster table's columns and the per-core rows; numbered like the chart
+/// legends on chips with several clusters of one kind. Always one line, so that blocks side by side stay level: where
+/// the full name does not fit, the short one stands in.
 private struct ClusterHeading: View {
     let cluster: ClusterTopology
     let clusters: [ClusterTopology]
 
     var body: some View {
-        let siblings = clusters.filter { $0.kind == cluster.kind }
-        let number: Int? = siblings.count > 1 ? siblings.firstIndex { $0.id == cluster.id }.map { $0 + 1 } : nil
+        ViewThatFits(in: .horizontal) {
+            row(clusterName(cluster, in: clusters))
+            row(clusterShortName(cluster, in: clusters))
+        }
+        .lineLimit(1)
+    }
+
+    private func row(_ name: String) -> some View {
         HStack(spacing: 6) {
             Circle().fill(MetricColor.cluster(cluster.kind).color).frame(width: 8, height: 8)
-            Text(clusterTitle(cluster.kind)).font(.headline)
-            Text(number.map { String(localized: "클러스터 \($0) · \(cluster.coreIDs.count)개") } ?? String(localized: "\(cluster.coreIDs.count)개"))
-                .foregroundStyle(.secondary)
+            Text(name).font(.headline)
+            Text("(\(cluster.coreIDs.count)개)").foregroundStyle(.secondary)
         }
     }
 }

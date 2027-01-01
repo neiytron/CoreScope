@@ -58,8 +58,8 @@ enum MenuBarDataSource {
             return MenuBarRenderData(text: Fmt.powerCompact(w), fraction: w.map { $0 / top },
                                      history: autoHist(MetricKey.cpuPower, floor: 5), accent: MetricColor.cpu.ns,
                                      level: w.map { $0 / top })
-        case .cpuFreqP, .cpuFreqE:
-            let kind: CoreKind = item.metric == .cpuFreqP ? .performance : .efficiency
+        case .cpuFreqS, .cpuFreqP, .cpuFreqE:
+            let kind = item.metric.coreKind ?? .performance
             let cluster = s.cpu.clusters.first { $0.kind == kind }
             let topo = store.info.clusters.first { $0.kind == kind }
             let maxMHz = topo?.maxMHz ?? 4000

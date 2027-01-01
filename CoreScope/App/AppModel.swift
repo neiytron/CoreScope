@@ -101,7 +101,7 @@ final class SensorsViewState {
             collapsed = Set(stored)
         } else {
             // Per-area sensor lists are long; aggregates stay open.
-            collapsed = ["cat.cpu.성능 코어 영역 센서", "cat.cpu.효율 코어 영역 센서", "cat.gpu.GPU 영역 센서",
+            collapsed = ["cat.cpu.슈퍼 코어 영역 센서", "cat.cpu.성능 코어 영역 센서", "cat.cpu.효율 코어 영역 센서", "cat.gpu.GPU 영역 센서",
                          "cat.soc.SoC 영역 센서", "cat.soc.전원 관리 IC (PMU)", "cat.soc.기타 온도 센서",
                          "cat.board.전압", "cat.board.전류", "cat.cpu.클럭", "cat.cpu.사용률"]
         }

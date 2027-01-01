@@ -489,7 +489,6 @@ struct SensorTreeBuilder {
         func temps(_ groups: [SensorGroup]) -> [SensorReading] {
             sensors.filter { $0.kind == .temperature && groups.contains($0.group) }
         }
-        let singleKind = { (kind: CoreKind) in info.clusters.filter { $0.kind == kind }.count == 1 }
         let orderedCores = clusters.flatMap { c in info.cores.filter { c.coreIDs.contains($0.id) } }
         let energy = energySource.source
         let showsChannels = energySource.channels
@@ -500,25 +499,26 @@ struct SensorTreeBuilder {
             category("cpu", "온도", String(localized: "온도"), "thermometer.medium",
                      [leaf(String(localized: "CPU 평균"), key: MetricKey.cpuTempAvg, format: .temperature, source: String(localized: "집계")),
                       leaf(String(localized: "CPU 최고"), key: MetricKey.cpuTempMax, format: .temperature, source: String(localized: "집계"))]
-                     + clusters.filter { singleKind($0.kind) }.map {
-                        leaf(String(localized: "\(clusterTitle($0.kind)) 평균"), key: MetricKey.clusterTemp($0.id), format: .temperature, source: String(localized: "집계"))
+                     + info.coreKinds.filter { $0 != .other }.map {
+                        leaf(String(localized: "\(clusterTitle($0)) 평균"), key: MetricKey.kindTemp($0), format: .temperature, source: String(localized: "집계"))
                      }),
+            category("cpu", "슈퍼 코어 영역 센서", String(localized: "슈퍼 코어 영역"), "thermometer.variable", sensorLeaves(temps([.cpuSuper]))),
             category("cpu", "성능 코어 영역 센서", String(localized: "성능 코어 영역"), "thermometer.variable", sensorLeaves(temps([.cpuPerformance]))),
             category("cpu", "효율 코어 영역 센서", String(localized: "효율 코어 영역"), "thermometer.variable", sensorLeaves(temps([.cpuEfficiency]))),
             category("cpu", "CPU 센서", String(localized: "CPU 센서"), "thermometer.variable", sensorLeaves(temps([.cpu]))),
             category("cpu", "클럭", String(localized: "클럭"), "waveform.path.ecg",
-                     clusters.map { leaf(clusterTitle($0.kind), key: MetricKey.clusterFreq($0.id), format: .frequency, source: "IOReport") }
+                     clusters.map { leaf(clusterName($0, in: clusters), key: MetricKey.clusterFreq($0.id), format: .frequency, source: "IOReport") }
                      + orderedCores.map { leaf(String(localized: "코어 \($0.id)"), key: MetricKey.coreFreq($0.id), format: .frequency, source: "IOReport") }),
             category("cpu", "사용률", String(localized: "사용률"), "chart.bar",
                      [leaf(String(localized: "CPU 전체"), key: MetricKey.cpuTotal, format: .percent),
                       leaf(String(localized: "사용자"), key: MetricKey.cpuUser, format: .percent),
                       leaf(String(localized: "시스템"), key: MetricKey.cpuSystem, format: .percent)]
-                     + clusters.map { leaf(clusterTitle($0.kind), key: MetricKey.clusterUsage($0.id), format: .percent) }
+                     + clusters.map { leaf(clusterName($0, in: clusters), key: MetricKey.clusterUsage($0.id), format: .percent) }
                      + orderedCores.map { leaf(String(localized: "코어 \($0.id)"), key: MetricKey.core($0.id), format: .percent) }),
             category("cpu", "전력", String(localized: "전력"), "bolt",
                      [leaf(String(localized: "CPU 전체"), key: MetricKey.cpuPower, format: .power, source: energy, key: channel("CPU Energy"))]
-                     + clusters.map { leaf(clusterTitle($0.kind), key: MetricKey.clusterPower($0.id), format: .power, source: energy,
-                                           key: channel($0.kind == .performance ? "PCPU" : "ECPU")) }),
+                     + clusters.map { leaf(clusterName($0, in: clusters), key: MetricKey.clusterPower($0.id), format: .power, source: energy,
+                                           key: $0.energyChannel.flatMap(channel)) }),
         ]))
 
         devices.append(device("gpu", "GPU · \(info.gpuName ?? "GPU")", "square.stack.3d.up", [

@@ -190,7 +190,7 @@ private struct AddItemMenu: View {
         Menu {
             ForEach(MenuBarMetric.categories, id: \.self) { category in
                 Section(category) {
-                    ForEach(MenuBarMetric.allCases.filter { $0.category == category && $0 != .sensor }) { metric in
+                    ForEach(MenuBarMetric.available(on: store.info).filter { $0.category == category && $0 != .sensor }) { metric in
                         Button(metric.title) { onAdd(MenuBarItemConfig(metric: metric)) }
                     }
                 }
@@ -267,7 +267,9 @@ struct MenuBarItemEditor: View {
     var body: some View {
         Form {
             Picker("항목", selection: $item.metric) {
-                ForEach(MenuBarMetric.allCases) { Text($0.title).tag($0) }
+                ForEach(MenuBarMetric.allCases.filter { $0 == item.metric || MenuBarMetric.available(on: store.info).contains($0) }) {
+                    Text($0.title).tag($0)
+                }
             }
             .onChange(of: item.metric) { _, metric in
                 if !metric.supportedStyles.contains(item.style) { item.style = metric.defaultStyle }
